@@ -78,7 +78,7 @@
 **Interfaces:**
 - Produces: npm-скрипти `dev` (`electron-vite dev`), `build` (`electron-vite build`), `typecheck` (`tsc`), `test` (`vitest run --dir tests --passWithNoTests`), `e2e` (`npm run build && playwright test`); `window.cityApi: CityApi`.
 
-- [ ] **Step 1: Створити проєкт**
+- [x] **Step 1: Створити проєкт**
 
 Тека проєкту називається `disk-city`; специфікація і цей план уже лежать у `docs/superpowers/specs` та `docs/superpowers/plans`.
 
@@ -104,7 +104,7 @@ export default defineConfig({
 
 `tsconfig.json`: `target` ES2023, `module` ESNext, `moduleResolution` bundler, `strict`, `noUncheckedIndexedAccess`, `skipLibCheck`, `noEmit`, `lib` ES2023 + DOM + DOM.Iterable, `types: ["node"]`, `include: ["src","tests","e2e","*.config.ts"]`. `src/main/env.d.ts`: `/// <reference types="electron-vite/node" />`.
 
-- [ ] **Step 2: Записати `CLAUDE.md`**
+- [x] **Step 2: Записати `CLAUDE.md`**
 
 ```markdown
 # Місто з диска
@@ -125,7 +125,7 @@ npm run dev | npm run typecheck | npm test | npm run e2e
 typecheck, test і e2e зелені; зміни у сцені перевірені скриншотом.
 ```
 
-- [ ] **Step 3: Написати тест, що падає**
+- [x] **Step 3: Написати тест, що падає**
 
 ```ts
 import { _electron, expect, test } from '@playwright/test'
@@ -140,21 +140,21 @@ test('відкривається ізольоване вікно', async () => {
 })
 ```
 
-- [ ] **Step 4: Переконатися, що падає**
+- [x] **Step 4: Переконатися, що падає**
 
 Run: `npm run e2e`. Expected: FAIL, немає вхідного файлу `src/main/index.ts`.
 
-- [ ] **Step 5: Реалізувати вікно**
+- [x] **Step 5: Реалізувати вікно**
 
 `src/shared/api.ts` поки містить `export interface CityApi {}` і `declare global { interface Window { cityApi: CityApi } }`. Preload відкриває порожній об'єкт через `contextBridge.exposeInMainWorld('cityApi', …)`.
 
 `src/main/index.ts`: `app.requestSingleInstanceLock()`; без замка програма завершується, а подія `second-instance` розгортає і фокусує наявне вікно. Вікно 1400×900, без меню, з прапорцями з Global Constraints. У розробці завантажує `process.env.ELECTRON_RENDERER_URL`, інакше `../renderer/index.html`. `setWindowOpenHandler` і `will-navigate` забороняють переходи. Програма завершується, коли вікно закрите.
 
-- [ ] **Step 6: Перевірити**
+- [x] **Step 6: Перевірити**
 
 Run: `npm run typecheck; npm run e2e`. Expected: без помилок, 1 passed.
 
-- [ ] **Step 7: Commit** `git add -A; git commit -m "feat: isolated application window"`
+- [x] **Step 7: Commit** `git add -A; git commit -m "feat: isolated application window"`
 
 ---
 
@@ -199,7 +199,7 @@ export function scanVolume(root: string, options?: {
 }): FolderNode
 ```
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 Кожен тест будує дерево в `mkdtempSync(join(tmpdir(), 'disk-city-'))` і прибирає його після себе.
 
@@ -207,6 +207,7 @@ export function scanVolume(root: string, options?: {
 |---|---|
 | `рахує розмір і кількість рекурсивно` | `a.txt` 10 байтів і `sub/b.txt` 5: `size` 15, `fileCount` 2, `ownSize` 10, `ownFileCount` 1 |
 | `не переходить за junction` | `symlinkSync(root, join(root,'loop'),'junction')`: завершується, `children` порожній, `fileCount` 0 |
+| `тека OneDrive не вважається посиланням` | підмінений `readdirSync` позначає `OneDrive` як посилання, а `lstat` бачить теку: тека порахована |
 | `папка без доступу не зупиняє сканування` | підмінений `readdirSync` кидає `EPERM` для `secret`: `secret.denied === true`, сусідня папка порахована |
 | `файл, що зник, пропускається` | підмінений `lstatSync` кидає `ENOENT` для одного файлу: решта порахована, `fileCount` без нього |
 | `великий файл потрапляє в bigFiles` | `towerBytes: 8`, файл 10 байтів: `bigFiles.length` 1, `ownSize` 0, `size` 10 |
@@ -215,15 +216,15 @@ export function scanVolume(root: string, options?: {
 
 Недоступний корінь диска теж не кидає помилку, а повертає вузол із `denied: true`; додати таку перевірку до третього тесту.
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `scanVolume` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `scanVolume` не знайдено.
 
-- [ ] **Step 3: Реалізувати `scanVolume`**
+- [x] **Step 3: Реалізувати `scanVolume`**
 
-Синхронні виклики, бо код працює у фоновому потоці. `readdirSync` з `withFileTypes: true`. Записи з `isSymbolicLink()` пропускаються. `lstatSync` викликається для кожного файлу й папки. Дати: `birthtimeMs` і `mtimeMs`. Файл `scanVolume.ts` імпортує з `node:fs` лише `readdirSync` і `lstatSync`.
+Синхронні виклики, бо код працює у фоновому потоці. `readdirSync` з `withFileTypes: true`. `lstatSync` викликається для кожного запису, і саме він визначає тип: посилання (`isSymbolicLink()`) пропускаються. `Dirent` для цього не годиться, бо у Windows називає посиланням теку OneDrive. Дати: `birthtimeMs` і `mtimeMs`. Файл `scanVolume.ts` імпортує з `node:fs` лише `readdirSync` і `lstatSync`.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 7 passed.
+- [x] **Step 4: Перевірити.** Run: `npm test`. Expected: 8 passed.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: read-only volume scanner"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: read-only volume scanner"`
 
 ---
 
@@ -281,7 +282,7 @@ test('порожня відповідь дає порожній список', (
 
 Якщо виклик не вдався або список порожній, повертає один диск із `process.env.SystemDrive ?? 'C:'`, де `id` дорівнює літері.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 10 passed.
+- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 11 passed.
 
 - [ ] **Step 5: Commit** `git add -A; git commit -m "feat: list local volumes"`
 
@@ -347,7 +348,7 @@ export function splitVolume(scanned: ScannedVolume, quota: number, config: Confi
 
 Дати `loose` і `merged`: `modifiedMs` найновіша, `createdMs` найстаріша з того, що до них увійшло; для `loose` беруться дати батьківської папки. `isAtomic` порівнює назви без урахування регістру.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 20 passed.
+- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 21 passed.
 
 - [ ] **Step 5: Commit** `git add -A; git commit -m "feat: split folders into districts and buildings"`
 
@@ -401,7 +402,7 @@ export function buildCity(scanned: ScannedVolume[], config: Config): City
 - Ділянка, більша за `maxBuildingSide`, отримує будинок цього розміру по центру.
 - `buildCity`: `allocateQuotas` за розмірами дисків, `splitVolume` для кожного, потім `layoutCity`.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run typecheck`. Expected: 26 passed, без помилок типів.
+- [ ] **Step 4: Перевірити.** Run: `npm test; npm run typecheck`. Expected: 27 passed, без помилок типів.
 
 - [ ] **Step 5: Commit** `git add -A; git commit -m "feat: lay out the city"`
 
@@ -472,7 +473,7 @@ export interface CityApi {
 - `worker.ts` отримує `Volume[]` через `workerData`, викликає `scanAll` і надсилає `{ type: 'progress', progress }` та `{ type: 'city', city }`. Імпорт: `import createWorker from './scan/worker?nodeWorker'`.
 - `index.ts` на старті завантажує збережене місто, запускає сканування дисків із `kind === 'fixed'`, після завершення зберігає знімок і надсилає його у вікно. Канали: `city:state`, `city:snapshot`, `city:status`. Порожнє місто не перезаписує збережене і дає статус `failed`. Помилка потоку теж дає `failed`, а збережене місто лишається. Під час виходу потік зупиняється через `terminate()`.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 31 passed у Vitest, усі e2e зелені.
+- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 32 passed у Vitest, усі e2e зелені.
 
 - [ ] **Step 5: Commit** `git add -A; git commit -m "feat: background scan with saved city"`
 
@@ -599,7 +600,7 @@ test('дата', () => {
 - Рядки вікна: назва, тип, шлях, розмір, файлів, створено, змінено. Типи: `Диск`, `Район` (рівень 1), `Квартал` (глибше), `Будинок`, `Вежа: один великий файл`, `Спільний будинок`. Для `denied` додається `Немає доступу`.
 - Пошук під курсором не частіше ніж раз на кадр. Під час перетягування камери вікно сховане. Вікно не виходить за межі екрана.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 33 passed у Vitest, усі e2e зелені.
+- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 34 passed у Vitest, усі e2e зелені.
 
 - [ ] **Step 5: Commit** `git add -A; git commit -m "feat: hover info panel"`
 

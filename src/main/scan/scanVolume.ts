@@ -1,0 +1,101 @@
+import { lstatSync, readdirSync } from 'node:fs'
+import type { Dirent, Stats } from 'node:fs'
+import { basename, join } from 'node:path'
+import { config } from '../../shared/config'
+import type { FolderNode } from '../../shared/types'
+
+/** Усе, що сканер уміє робити з диском: прочитати список папки й метадані. */
+export interface ScanFs {
+  readdirSync(path: string): Dirent[]
+  lstatSync(path: string): Stats
+}
+
+const PROGRESS_EVERY = 1000
+
+const diskFs: ScanFs = {
+  readdirSync: (path) => readdirSync(path, { withFileTypes: true }),
+  lstatSync: (path) => lstatSync(path)
+}
+
+/** Обходить папку рекурсивно. Синхронно, бо працює у фоновому потоці. */
+export function scanVolume(
+  root: string,
+  options: {
+    fs?: ScanFs
+    towerBytes?: number
+    /** Викликається кожні 1000 папок. */
+    onProgress?: (folders: number, files: number) => void
+  } = {}
+): FolderNode {
+  const { fs = diskFs, towerBytes = config.towerBytes, onProgress } = options
+  let folders = 0
+  let files = 0
+
+  function statOrNull(path: string): Stats | null {
+    try {
+      return fs.lstatSync(path)
+    } catch {
+      return null
+    }
+  }
+
+  function scanFolder(path: string, name: string, stats: Stats | null): FolderNode {
+    const node: FolderNode = {
+      name,
+      path,
+      size: 0,
+      fileCount: 0,
+      ownSize: 0,
+      ownFileCount: 0,
+      bigFiles: [],
+      createdMs: stats?.birthtimeMs ?? 0,
+      modifiedMs: stats?.mtimeMs ?? 0,
+      denied: false,
+      children: []
+    }
+
+    let entries: Dirent[]
+    try {
+      entries = fs.readdirSync(path)
+    } catch {
+      node.denied = true
+      return node
+    }
+
+    let newestFileMs = -Infinity
+    for (const entry of entries) {
+      const entryPath = join(path, entry.name)
+      // Тип беремо з lstat, а не з Dirent: теку OneDrive Dirent називає посиланням.
+      const entryStats = statOrNull(entryPath)
+      if (!entryStats || entryStats.isSymbolicLink()) continue
+
+      if (entryStats.isDirectory()) {
+        const child = scanFolder(entryPath, entry.name, entryStats)
+        node.children.push(child)
+        node.size += child.size
+        node.fileCount += child.fileCount
+        if (child.fileCount > 0) newestFileMs = Math.max(newestFileMs, child.modifiedMs)
+      } else if (entryStats.isFile()) {
+        const { size, birthtimeMs: createdMs, mtimeMs: modifiedMs } = entryStats
+        files += 1
+        node.size += size
+        node.fileCount += 1
+        newestFileMs = Math.max(newestFileMs, modifiedMs)
+        if (size > towerBytes) {
+          node.bigFiles.push({ name: entry.name, size, createdMs, modifiedMs })
+        } else {
+          node.ownSize += size
+          node.ownFileCount += 1
+        }
+      }
+    }
+    if (node.fileCount > 0) node.modifiedMs = newestFileMs
+
+    folders += 1
+    if (folders % PROGRESS_EVERY === 0) onProgress?.(folders, files)
+    return node
+  }
+
+  // Для кореня диска («C:\») basename порожній.
+  return scanFolder(root, basename(root) || root, statOrNull(root))
+}
