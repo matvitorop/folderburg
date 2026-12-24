@@ -23,3 +23,11 @@ export interface FolderNode {
   denied: boolean
   children: FolderNode[]
 }
+
+export interface Volume {
+  /** Серійний номер тома: літера диска може змінитися. */
+  id: string
+  root: string
+  label: string
+  kind: 'fixed' | 'removable'
+}

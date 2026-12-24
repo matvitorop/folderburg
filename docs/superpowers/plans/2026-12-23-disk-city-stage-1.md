@@ -244,7 +244,7 @@ export function parseVolumes(json: string): Volume[]
 export function listVolumes(): Promise<Volume[]>
 ```
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 ```ts
 test('читає масив і відкидає зайве', () => {
@@ -270,9 +270,9 @@ test('порожня відповідь дає порожній список', (
 })
 ```
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `volumes` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `volumes` не знайдено.
 
-- [ ] **Step 3: Реалізувати**
+- [x] **Step 3: Реалізувати**
 
 `listVolumes` викликає `execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true })`:
 
@@ -282,9 +282,9 @@ test('порожня відповідь дає порожній список', (
 
 Якщо виклик не вдався або список порожній, повертає один диск із `process.env.SystemDrive ?? 'C:'`, де `id` дорівнює літері.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 11 passed.
+- [x] **Step 4: Перевірити.** Run: `npm test`. Expected: 13 passed.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: list local volumes"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: list local volumes"`
 
 ---
 
