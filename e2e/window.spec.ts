@@ -1,6 +1,6 @@
 import { _electron, expect, test } from '@playwright/test'
 
-test('відкривається ізольоване вікно', async () => {
+test('opens an isolated window', async () => {
   const app = await _electron.launch({ args: ['.'] })
   const page = await app.firstWindow()
   await expect(page).toHaveTitle('Місто з диска')

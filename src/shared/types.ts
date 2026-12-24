@@ -8,24 +8,24 @@ export interface BigFile {
 export interface FolderNode {
   name: string
   path: string
-  /** Байти, рекурсивно. */
+  /** Bytes, recursive. */
   size: number
-  /** Рекурсивно. */
+  /** Recursive. */
   fileCount: number
-  /** Файли просто в папці, без bigFiles. */
+  /** Files directly in the folder, excluding bigFiles. */
   ownSize: number
   ownFileCount: number
-  /** Файли просто в папці, понад config.towerBytes. */
+  /** Files directly in the folder, larger than config.towerBytes. */
   bigFiles: BigFile[]
   createdMs: number
-  /** Найновіший файл усередині; якщо файлів немає, дата самої папки. */
+  /** The newest file inside; if there are no files, the folder's own date. */
   modifiedMs: number
   denied: boolean
   children: FolderNode[]
 }
 
 export interface Volume {
-  /** Серійний номер тома: літера диска може змінитися. */
+  /** Volume serial number: the drive letter can change. */
   id: string
   root: string
   label: string

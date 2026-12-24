@@ -39,7 +39,7 @@ function failure(code: string): Error {
   return Object.assign(new Error(code), { code })
 }
 
-test('рахує розмір і кількість рекурсивно', () => {
+test('counts size and files recursively', () => {
   write('a.txt', 10)
   write('sub/b.txt', 5)
 
@@ -50,7 +50,7 @@ test('рахує розмір і кількість рекурсивно', () =>
   expect(tree.children[0]).toMatchObject({ name: 'sub', path: join(root, 'sub'), size: 5, fileCount: 1 })
 })
 
-test('не переходить за junction', () => {
+test('does not follow junctions', () => {
   symlinkSync(root, join(root, 'loop'), 'junction')
 
   const tree = scanVolume(root)
@@ -59,8 +59,8 @@ test('не переходить за junction', () => {
   expect(tree.fileCount).toBe(0)
 })
 
-test('тека OneDrive не вважається посиланням', () => {
-  // Windows позначає її в списку папки як посилання, хоча lstat бачить звичайну теку.
+test('does not treat the OneDrive folder as a link', () => {
+  // Windows marks it as a link in the folder listing, although lstat sees a regular folder.
   write('OneDrive/a.txt', 4)
   const fs: ScanFs = {
     ...realFs,
@@ -78,7 +78,7 @@ test('тека OneDrive не вважається посиланням', () => {
   expect(tree).toMatchObject({ size: 4, fileCount: 1 })
 })
 
-test('папка без доступу не зупиняє сканування', () => {
+test('a folder without access does not stop the scan', () => {
   write('secret/hidden.txt', 100)
   write('open/a.txt', 7)
   const denying = (deniedName: string): ScanFs => ({
@@ -100,7 +100,7 @@ test('папка без доступу не зупиняє сканування'
   expect(scanVolume(join(root, 'missing'))).toMatchObject({ denied: true, children: [] })
 })
 
-test('файл, що зник, пропускається', () => {
+test('skips a file that has disappeared', () => {
   write('gone.txt', 10)
   write('stays.txt', 3)
   const fs: ScanFs = {
@@ -114,7 +114,7 @@ test('файл, що зник, пропускається', () => {
   expect(scanVolume(root, { fs })).toMatchObject({ size: 3, fileCount: 1, ownFileCount: 1 })
 })
 
-test('великий файл потрапляє в bigFiles', () => {
+test('puts a large file into bigFiles', () => {
   write('movie.bin', 10)
 
   const tree = scanVolume(root, { towerBytes: 8 })
@@ -124,12 +124,12 @@ test('великий файл потрапляє в bigFiles', () => {
   expect(tree).toMatchObject({ size: 10, fileCount: 1, ownSize: 0, ownFileCount: 0 })
 })
 
-test('modifiedMs береться з найновішого файлу', () => {
+test('takes modifiedMs from the newest file', () => {
   const newest = new Date('2021-05-06T07:08:09Z')
   const older = new Date('2019-01-01T00:00:00Z')
   utimesSync(write('old.txt', 1), older, older)
   utimesSync(write('sub/deep/new.txt', 1), newest, newest)
-  // Порожня папка щойно створена, але її дата не новіша за файли: файлів у ній немає.
+  // The empty folder was just created, but its date does not count as newer than the files: it has no files.
   mkdirSync(join(root, 'empty'))
 
   const tree = scanVolume(root)
@@ -139,7 +139,7 @@ test('modifiedMs береться з найновішого файлу', () => {
   expect(empty?.modifiedMs).toBe(lstatSync(join(root, 'empty')).mtimeMs)
 })
 
-test('нічого не змінює', () => {
+test('changes nothing', () => {
   write('a.txt', 10)
   write('sub/b.txt', 5)
   mkdirSync(join(root, 'empty'))

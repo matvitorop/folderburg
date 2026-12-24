@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { Volume } from '../shared/types'
 
-/** Рядок Win32_LogicalDisk. */
+/** A Win32_LogicalDisk row. */
 interface LogicalDisk {
   DeviceID: string
   DriveType: number
@@ -10,7 +10,7 @@ interface LogicalDisk {
   VolumeSerialNumber: string | null
 }
 
-/** Значення DriveType у Windows; решта (мережеві, оптичні) не показуємо. */
+/** Windows DriveType values; the rest (network, optical) are not shown. */
 const KINDS: Partial<Record<number, Volume['kind']>> = { 2: 'removable', 3: 'fixed' }
 
 const SCRIPT =
@@ -34,24 +34,24 @@ function toVolume(id: string, letter: string, name: string | null, kind: Volume[
 
 export function parseVolumes(json: string): Volume[] {
   if (!json.trim()) return []
-  // Один диск ConvertTo-Json віддає об'єктом, а не масивом.
+  // ConvertTo-Json returns a single disk as an object, not an array.
   const parsed = JSON.parse(json) as LogicalDisk | LogicalDisk[]
   const disks = Array.isArray(parsed) ? parsed : [parsed]
   return disks.flatMap((disk) => {
     const kind = KINDS[disk.DriveType]
-    // Без серійного номера: порожній картридер або недоступний том.
+    // No serial number: an empty card reader or an inaccessible volume.
     if (!kind || !disk.VolumeSerialNumber) return []
     return [toVolume(disk.VolumeSerialNumber, disk.DeviceID, disk.VolumeName, kind)]
   })
 }
 
-/** Локальні диски. Якщо Windows не відповіла, лише системний. */
+/** Local volumes. If Windows did not answer, only the system one. */
 export async function listVolumes(query: () => Promise<string> = queryDisks): Promise<Volume[]> {
   try {
     const volumes = parseVolumes(await query())
     if (volumes.length > 0) return volumes
   } catch {
-    // Нижче запасний варіант.
+    // The fallback is below.
   }
   const letter = process.env.SystemDrive ?? 'C:'
   return [toVolume(letter, letter, null, 'fixed')]

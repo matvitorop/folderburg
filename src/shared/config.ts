@@ -1,6 +1,6 @@
-/** Усі числові пороги програми. */
+/** All numeric thresholds of the app. */
 export const config = {
-  /** Файл, більший за це, отримує власну вежу. */
+  /** A file larger than this gets its own tower. */
   towerBytes: 5 * 1024 ** 3
 }
 

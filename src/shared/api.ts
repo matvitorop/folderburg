@@ -1,4 +1,4 @@
-/** Контракт між вікном і головним процесом. Методи додаються разом із функціями. */
+/** Contract between the window and the main process. Methods are added along with features. */
 export interface CityApi {}
 
 declare global {

@@ -5,12 +5,12 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-test('читає масив і відкидає зайве', () => {
+test('reads an array and drops irrelevant disks', () => {
   const json = JSON.stringify([
     { DeviceID: 'C:', DriveType: 3, VolumeName: 'Система', VolumeSerialNumber: 'AAAA1111' },
     { DeviceID: 'D:', DriveType: 3, VolumeName: '', VolumeSerialNumber: 'BBBB2222' },
     { DeviceID: 'E:', DriveType: 2, VolumeName: 'USB', VolumeSerialNumber: 'CCCC3333' },
-    { DeviceID: 'F:', DriveType: 2, VolumeName: null, VolumeSerialNumber: null }, // порожній картридер
+    { DeviceID: 'F:', DriveType: 2, VolumeName: null, VolumeSerialNumber: null }, // empty card reader
     { DeviceID: 'Z:', DriveType: 4, VolumeName: 'NAS', VolumeSerialNumber: 'DDDD4444' }
   ])
   expect(parseVolumes(json)).toEqual([
@@ -20,22 +20,22 @@ test('читає масив і відкидає зайве', () => {
   ])
 })
 
-test('один диск приходить об’єктом, а не масивом', () => {
+test('accepts a single disk as an object instead of an array', () => {
   const json = JSON.stringify({ DeviceID: 'C:', DriveType: 3, VolumeName: '', VolumeSerialNumber: 'A' })
   expect(parseVolumes(json)).toHaveLength(1)
 })
 
-test('порожня відповідь дає порожній список', () => {
+test('returns an empty list for an empty response', () => {
   expect(parseVolumes('')).toEqual([])
 })
 
-test('виклик не вдався: лишається системний диск', async () => {
+test('falls back to the system disk when the query fails', async () => {
   vi.stubEnv('SystemDrive', 'S:')
-  const volumes = await listVolumes(() => Promise.reject(new Error('немає powershell')))
+  const volumes = await listVolumes(() => Promise.reject(new Error('no powershell')))
   expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed' }])
 })
 
-test('список порожній: лишається системний диск', async () => {
+test('falls back to the system disk when the list is empty', async () => {
   vi.stubEnv('SystemDrive', 'S:')
   const volumes = await listVolumes(() => Promise.resolve(''))
   expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed' }])

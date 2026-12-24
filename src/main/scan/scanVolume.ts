@@ -4,7 +4,7 @@ import { basename, join } from 'node:path'
 import { config } from '../../shared/config'
 import type { FolderNode } from '../../shared/types'
 
-/** Усе, що сканер уміє робити з диском: прочитати список папки й метадані. */
+/** Everything the scanner can do with a disk: read a folder listing and metadata. */
 export interface ScanFs {
   readdirSync(path: string): Dirent[]
   lstatSync(path: string): Stats
@@ -17,13 +17,13 @@ const diskFs: ScanFs = {
   lstatSync: (path) => lstatSync(path)
 }
 
-/** Обходить папку рекурсивно. Синхронно, бо працює у фоновому потоці. */
+/** Walks a folder recursively. Synchronous, because it runs in a background thread. */
 export function scanVolume(
   root: string,
   options: {
     fs?: ScanFs
     towerBytes?: number
-    /** Викликається кожні 1000 папок. */
+    /** Called every 1000 folders. */
     onProgress?: (folders: number, files: number) => void
   } = {}
 ): FolderNode {
@@ -65,7 +65,7 @@ export function scanVolume(
     let newestFileMs = -Infinity
     for (const entry of entries) {
       const entryPath = join(path, entry.name)
-      // Тип беремо з lstat, а не з Dirent: теку OneDrive Dirent називає посиланням.
+      // Take the type from lstat, not Dirent: Dirent reports the OneDrive folder as a link.
       const entryStats = statOrNull(entryPath)
       if (!entryStats || entryStats.isSymbolicLink()) continue
 
@@ -96,6 +96,6 @@ export function scanVolume(
     return node
   }
 
-  // Для кореня диска («C:\») basename порожній.
+  // For a drive root ("C:\") basename is empty.
   return scanFolder(root, basename(root) || root, statOrNull(root))
 }

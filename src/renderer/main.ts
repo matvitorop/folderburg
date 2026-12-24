@@ -1,2 +1,2 @@
-// Точка входу сцени. Саме місто з'явиться тут пізніше.
+// Scene entry point. The city itself will appear here later.
 export {}

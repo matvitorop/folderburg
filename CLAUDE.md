@@ -1,16 +1,22 @@
-# Місто з диска
-Локальна програма для Windows: показує папки комп'ютера як 3D-місто.
-Специфікація: docs/superpowers/specs/2026-12-22-disk-city-design.md
+# Disk City
+A local Windows app that shows the computer's folders as a 3D city.
+Spec: docs/superpowers/specs/2026-12-22-disk-city-design.md
 
-## Незламні правила
-- Файли користувача лише читаємо, і лише імена та метадані. Жодних операцій запису поза userData.
-- src/core: чисті функції без electron, node, three і поточного часу.
-- Пороги лише в src/shared/config.ts.
-- Вікно ізольоване: contextIsolation, sandbox, без nodeIntegration.
-- У тестах і скриншотах лише вигадані шляхи.
+## Unbreakable rules
+- User files are read-only, and we read only names and metadata. No write operations outside userData.
+- src/core: pure functions without electron, node, three or the current time.
+- Thresholds live only in src/shared/config.ts.
+- The window is isolated: contextIsolation, sandbox, no nodeIntegration.
+- Only made-up paths in tests and screenshots.
 
-## Команди
+## Language
+- Code, comments, test names, docs and commits are in English.
+- UI text is in Ukrainian.
+- Reply to the user in Ukrainian.
+- If a plan has Ukrainian test names, translate them.
+
+## Commands
 npm run dev | npm run typecheck | npm test | npm run e2e
 
-## Готово означає
-typecheck, test і e2e зелені; зміни у сцені перевірені скриншотом.
+## Done means
+typecheck, test and e2e are green; scene changes are checked with a screenshot.
