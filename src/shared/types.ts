@@ -31,3 +31,27 @@ export interface Volume {
   label: string
   kind: 'fixed' | 'removable'
 }
+
+/** What the info window shows about any place in the city. */
+export interface PlaceInfo {
+  name: string
+  path: string
+  size: number
+  fileCount: number
+  createdMs: number
+  modifiedMs: number
+  denied: boolean
+}
+
+/** loose: files directly in a split folder; tower: one big file; merged: surplus small subfolders. */
+export type BuildingKind = 'folder' | 'loose' | 'tower' | 'merged'
+
+/** A piece of the city without coordinates. */
+export type Plot =
+  | { type: 'district'; id: string; info: PlaceInfo; children: Plot[] }
+  | { type: 'building'; id: string; kind: BuildingKind; info: PlaceInfo }
+
+export interface ScannedVolume {
+  volume: Volume
+  tree: FolderNode
+}

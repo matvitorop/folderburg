@@ -318,7 +318,7 @@ export function splitVolume(scanned: ScannedVolume, quota: number, config: Confi
 - `config`: `maxBuildings: 3000`, `minBuildingsPerVolume: 150`, `maxChildren: 60`.
 - `id`: `volume.id + '|' + path`; для спільних будинків додається `'|loose'` або `'|merged'`.
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 | Тест | Перевірка |
 |---|---|
@@ -333,9 +333,9 @@ export function splitVolume(scanned: ScannedVolume, quota: number, config: Confi
 | `розміри зберігаються` | сума `info.size` будинків дорівнює `tree.size` |
 | `однаковий результат` | два виклики дають однаковий JSON |
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `split` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `split` не знайдено.
 
-- [ ] **Step 3: Реалізувати**
+- [x] **Step 3: Реалізувати**
 
 `allocateQuotas`: кожен диск отримує `min`, залишок `total - n * min` ділиться пропорційно розміру з округленням униз. Якщо сума розмірів 0 або залишок від'ємний, лише `min`.
 
@@ -348,9 +348,9 @@ export function splitVolume(scanned: ScannedVolume, quota: number, config: Confi
 
 Дати `loose` і `merged`: `modifiedMs` найновіша, `createdMs` найстаріша з того, що до них увійшло; для `loose` беруться дати батьківської папки. `isAtomic` порівнює назви без урахування регістру.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test`. Expected: 21 passed.
+- [x] **Step 4: Перевірити.** Run: `npm test`. Expected: 23 passed.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: split folders into districts and buildings"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: split folders into districts and buildings"`
 
 ---
 
