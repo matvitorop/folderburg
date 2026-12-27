@@ -1,10 +1,11 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import type { CityPlan } from '../../core/buildCity'
-import type { City, CityDesign, ScanProgress, Volume } from '../../shared/types'
+import type { City, CityDesign, KnownFolders, ScanProgress, Volume } from '../../shared/types'
 import { scanAll } from './scanAll'
 
 export interface WorkerInput {
   volumes: Volume[]
+  known: KnownFolders
   plan: CityPlan
 }
 

@@ -4,9 +4,10 @@ import type { Worker } from 'node:worker_threads'
 import { app, BrowserWindow, ipcMain, Menu } from 'electron'
 import type { CityPlan } from '../core/buildCity'
 import { channels, type CityState } from '../shared/api'
-import type { City, CityDesign, CitySnapshot, ScanStatus, Volume } from '../shared/types'
+import type { City, CityDesign, CitySnapshot, KnownFolders, ScanStatus, Volume } from '../shared/types'
 import { loadCity, saveCity } from './cityStore'
 import { loadDesign, saveDesign } from './designStore'
+import { findKnownFolders, knownFoldersIn } from './knownFolders'
 import type { WorkerInput, WorkerMessage } from './scan/worker'
 import createWorker from './scan/worker?nodeWorker'
 import { listVolumes } from './volumes'
@@ -75,6 +76,10 @@ async function volumesToScan(): Promise<Volume[]> {
   return (await listVolumes()).filter((volume) => volume.kind === 'fixed')
 }
 
+function knownFolders(): KnownFolders {
+  return testRoot ? knownFoldersIn(testRoot) : findKnownFolders((name) => app.getPath(name), process.env)
+}
+
 /** Resolves with the city, or rejects if the background thread died before finishing. */
 function scanInBackground(input: WorkerInput): Promise<{ city: City; design: CityDesign }> {
   return new Promise((resolve, reject) => {
@@ -95,7 +100,7 @@ function scanInBackground(input: WorkerInput): Promise<{ city: City; design: Cit
 
 async function refreshCity(plan: CityPlan): Promise<void> {
   try {
-    const built = await scanInBackground({ volumes: await volumesToScan(), plan })
+    const built = await scanInBackground({ volumes: await volumesToScan(), known: knownFolders(), plan })
     const { city } = built
     // Nothing was found: the saved city is better than an empty one.
     if (city.buildings.length === 0) {

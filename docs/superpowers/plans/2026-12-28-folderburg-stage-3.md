@@ -69,10 +69,10 @@ export interface KnownFolders { desktop?: string; downloads?: string; temp?: str
 
 `config.fileKinds`: photo `jpg jpeg png heic heif webp gif raw cr2 cr3 nef arw dng tif tiff bmp`; video `mp4 mkv avi mov wmv webm m4v mts mpg mpeg`; music `mp3 flac wav ogg m4a aac wma opus`; document `pdf doc docx odt rtf txt xls xlsx ods csv ppt pptx odp epub fb2 djvu`; archive `zip rar 7z tar gz iso cab`.
 
-- [ ] **Step 1: Write failing tests.** `kindOf`: case does not matter, `photo.JPG` → `photo`, `archive.tar.gz` → `archive`, `Makefile`, `.gitignore` and `a.` → `null`. Scanner: counts add up over subfolders; big files count too; `.git` as a folder and as a file sets `hasGit` only on its parent; the scan opens no file. Partition: kinds of both parts add up to the original. `index.ts`: known folders come from `app.getPath('desktop' | 'downloads' | 'temp')` and from the environment variables `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`; a path that fails is skipped.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement.** Keep the scan fast: one lookup in a `Map` per file, no regular expressions. In tests `DISK_CITY_ROOT` has `Desktop` and `Downloads` as its known folders if they exist.
-- [ ] **Step 4: Run `npm run typecheck` and `npm test`, green.**
-- [ ] **Step 5: Commit** `feat: count files by kind and find git projects`
+- [x] **Step 1: Write failing tests.** `kindOf`: case does not matter, `photo.JPG` → `photo`, `archive.tar.gz` → `archive`, `Makefile`, `.gitignore` and `a.` → `null`. Scanner: counts add up over subfolders; big files count too; `.git` as a folder and as a file sets `hasGit` only on its parent; the scan opens no file. Partition: kinds of both parts add up to the original. `index.ts`: known folders come from `app.getPath('desktop' | 'downloads' | 'temp')` and from the environment variables `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`; a path that fails is skipped.
+- [x] **Step 2: Run, see them fail. Step 3: Implement.** Keep the scan fast: one lookup in a `Map` per file, no regular expressions. In tests `DISK_CITY_ROOT` has `Desktop` and `Downloads` as its known folders if they exist.
+- [x] **Step 4: Run `npm run typecheck` and `npm test`, green.**
+- [x] **Step 5: Commit** `feat: count files by kind and find git projects`
 
 ---
 

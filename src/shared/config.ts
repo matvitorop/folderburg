@@ -1,4 +1,4 @@
-import type { CityStyle } from './types'
+import type { CityStyle, FileKind } from './types'
 
 interface StyleSettings {
   /** Street widths by the level of the districts they separate: 0 is between volumes. */
@@ -54,7 +54,20 @@ const styles: Record<CityStyle, StyleSettings> = {
   }
 }
 
-/** All numeric thresholds of the app. */
+/** Extensions in lower case, without the dot. */
+const fileKinds: Record<FileKind, string[]> = {
+  photo: words('jpg jpeg png heic heif webp gif raw cr2 cr3 nef arw dng tif tiff bmp'),
+  video: words('mp4 mkv avi mov wmv webm m4v mts mpg mpeg'),
+  music: words('mp3 flac wav ogg m4a aac wma opus'),
+  document: words('pdf doc docx odt rtf txt xls xlsx ods csv ppt pptx odp epub fb2 djvu'),
+  archive: words('zip rar 7z tar gz iso cab')
+}
+
+function words(list: string): string[] {
+  return list.split(' ')
+}
+
+/** All thresholds, folder names and extensions of the app. */
 export const config = {
   /** A file larger than this gets its own tower. */
   towerBytes: 5 * 1024 ** 3,
@@ -76,6 +89,8 @@ export const config = {
     'PerfLogs',
     '$WinREAgent'
   ],
+  /** What a file is, by its extension. */
+  fileKinds,
   /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,

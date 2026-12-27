@@ -1,5 +1,6 @@
 import type { Config } from '../shared/config'
 import type { Bank, FolderNode, ScannedPart, ScannedVolume } from '../shared/types'
+import { addKinds } from './fileKinds'
 
 const STEAM_LIBRARY = 'steamapps'
 
@@ -27,7 +28,7 @@ export function partitionVolume(scanned: ScannedVolume, config: Config): Scanned
     }
   })
   // Files that lie directly in the root of the system drive belong to the system.
-  const withoutFiles: FolderNode = { ...tree, ownSize: 0, ownFileCount: 0, bigFiles: [] }
+  const withoutFiles: FolderNode = { ...tree, ownSize: 0, ownFileCount: 0, bigFiles: [], ownKinds: {} }
   return [
     makePart('system', withChildren(tree, systemFolders)),
     makePart('user', withChildren(withoutFiles, [...userFolders, ...libraries]))
@@ -54,7 +55,13 @@ function takeLibraries(node: FolderNode, libraries: FolderNode[]): FolderNode {
 
 /** A copy of the folder with other subfolders and new totals. */
 function withChildren(node: FolderNode, children: FolderNode[]): FolderNode {
-  const result = { ...node, children, size: node.ownSize, fileCount: node.ownFileCount }
+  const result: FolderNode = {
+    ...node,
+    children,
+    size: node.ownSize,
+    fileCount: node.ownFileCount,
+    kinds: { ...node.ownKinds }
+  }
   let newestFileMs = -Infinity
   for (const file of node.bigFiles) {
     result.size += file.size
@@ -64,6 +71,7 @@ function withChildren(node: FolderNode, children: FolderNode[]): FolderNode {
   for (const child of children) {
     result.size += child.size
     result.fileCount += child.fileCount
+    addKinds(result.kinds, child.kinds)
     if (child.fileCount > 0) newestFileMs = Math.max(newestFileMs, child.modifiedMs)
   }
   // The scanner does not keep the dates of small own files, so with them the old date stays.

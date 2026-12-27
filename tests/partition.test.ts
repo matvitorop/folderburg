@@ -1,18 +1,23 @@
 import { expect, test } from 'vitest'
+import { addKinds } from '../src/core/fileKinds'
 import { partitionVolume } from '../src/core/partition'
 import { config } from '../src/shared/config'
-import type { Bank, BigFile, FolderNode, ScannedPart, ScannedVolume } from '../src/shared/types'
+import type { Bank, BigFile, FolderNode, KindCounts, ScannedPart, ScannedVolume } from '../src/shared/types'
 
 interface FolderOptions {
   /** Bytes in one file directly in the folder. */
   ownSize?: number
   bigFiles?: BigFile[]
   modifiedMs?: number
+  ownKinds?: KindCounts
+  hasGit?: boolean
 }
 
 /** A made-up folder; children are named relative to it, totals add up as in the scanner. */
 function folder(path: string, options: FolderOptions = {}, children: FolderNode[] = []): FolderNode {
-  const { ownSize = 0, bigFiles = [], modifiedMs = 2000 } = options
+  const { ownSize = 0, bigFiles = [], modifiedMs = 2000, ownKinds = {}, hasGit = false } = options
+  const kinds = { ...ownKinds }
+  for (const child of children) addKinds(kinds, child.kinds)
   const ownFileCount = ownSize > 0 ? 1 : 0
   const sizes = [...bigFiles, ...children].map(({ size }) => size)
   return {
@@ -22,6 +27,9 @@ function folder(path: string, options: FolderOptions = {}, children: FolderNode[
     fileCount: children.reduce((sum, child) => sum + child.fileCount, ownFileCount + bigFiles.length),
     ownSize,
     ownFileCount,
+    kinds,
+    ownKinds,
+    hasGit,
     bigFiles,
     createdMs: 1000,
     modifiedMs,
@@ -117,6 +125,32 @@ test('loses nothing', () => {
   expect(total('size')).toBe(scanned.tree.size)
   expect(total('fileCount')).toBe(scanned.tree.fileCount)
   expect(trees.flatMap(pathsIn).sort()).toEqual(pathsIn(scanned.tree).sort())
+})
+
+test('kinds of both parts add up to the original', () => {
+  const scanned = drive(
+    folder('C:\\', { ownSize: 1, ownKinds: { archive: 1 } }, [
+      folder(X86, { ownSize: 1, ownKinds: { document: 1 } }, [
+        folder(STEAM, { ownSize: 1, ownKinds: { photo: 1 }, hasGit: true }, [
+          folder(LIBRARY, { ownSize: 1, ownKinds: { video: 1, photo: 1 } })
+        ])
+      ]),
+      folder('C:\\Users', { ownSize: 1, ownKinds: { music: 1, document: 1 } })
+    ])
+  )
+  const parts = partitionVolume(scanned, config)
+  const system = part(parts, 'system').tree
+  const user = part(parts, 'user').tree
+
+  expect(system).toMatchObject({ ownKinds: { archive: 1 }, hasGit: false })
+  expect(system.kinds).toEqual({ archive: 1, document: 1, photo: 1 })
+  expect(user.ownKinds).toEqual({})
+  expect(user.kinds).toEqual({ video: 1, photo: 1, music: 1, document: 1 })
+  const total = { ...system.kinds }
+  addKinds(total, user.kinds)
+  expect(total).toEqual(scanned.tree.kinds)
+  // The folder that lost its library is still a git project.
+  expect(system.children[0]?.children[0]).toMatchObject({ kinds: { photo: 1 }, hasGit: true })
 })
 
 test('does not change the input', () => {

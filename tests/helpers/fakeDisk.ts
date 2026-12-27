@@ -1,4 +1,5 @@
 import { createRandom } from '../../src/core/random'
+import { addKinds } from '../../src/core/fileKinds'
 import type { FolderNode, ScannedVolume } from '../../src/shared/types'
 
 export function emptyFolder(name: string, path: string): FolderNode {
@@ -9,6 +10,9 @@ export function emptyFolder(name: string, path: string): FolderNode {
     fileCount: 0,
     ownSize: 0,
     ownFileCount: 0,
+    kinds: {},
+    ownKinds: {},
+    hasGit: false,
     bigFiles: [],
     createdMs: 1000,
     modifiedMs: 2000,
@@ -36,6 +40,8 @@ export function recount(tree: FolderNode): void {
   for (const folder of foldersOf(tree).reverse()) {
     folder.size = folder.ownSize + folder.children.reduce((sum, child) => sum + child.size, 0)
     folder.fileCount = folder.ownFileCount + folder.children.reduce((sum, child) => sum + child.fileCount, 0)
+    folder.kinds = { ...folder.ownKinds }
+    for (const child of folder.children) addKinds(folder.kinds, child.kinds)
   }
 }
 

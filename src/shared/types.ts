@@ -7,6 +7,12 @@ export interface BigFile {
   modifiedMs: number
 }
 
+/** What a file is, judged by its extension. */
+export type FileKind = 'photo' | 'video' | 'music' | 'document' | 'archive'
+
+/** Number of files of each kind; a kind without files is missing. */
+export type KindCounts = Partial<Record<FileKind, number>>
+
 export interface FolderNode {
   name: string
   path: string
@@ -19,6 +25,12 @@ export interface FolderNode {
   ownFileCount: number
   /** Files directly in the folder, larger than config.towerBytes. */
   bigFiles: BigFile[]
+  /** Recursive. */
+  kinds: KindCounts
+  /** Files directly in the folder, including bigFiles. */
+  ownKinds: KindCounts
+  /** An entry named .git is directly inside. */
+  hasGit: boolean
   createdMs: number
   /** The newest file inside; if there are no files, the folder's own date. */
   modifiedMs: number
@@ -34,6 +46,14 @@ export interface Volume {
   kind: 'fixed' | 'removable'
   /** Windows runs from this drive. */
   isSystem: boolean
+}
+
+/** Folders whose place is known to the system: they can be moved or have a localized name. */
+export interface KnownFolders {
+  desktop?: string
+  downloads?: string
+  temp?: string
+  cloud: string[]
 }
 
 /** What the info window shows about any place in the city. */
