@@ -69,11 +69,11 @@ export function makeDisk(id: string, letter: string, folders: number, chainShare
 }
 
 /** Half of the folders are in Windows and Program Files, the other half in Users. */
-export function makeSystemDisk(id: string, folders: number): ScannedVolume {
+export function makeSystemDisk(id: string, folders: number, chainShare?: number): ScannedVolume {
   const tree = emptyFolder('C:\\', 'C:\\')
   const shares = { Windows: 0.1, 'Program Files': 0.4, Users: 0.5 }
   for (const [name, share] of Object.entries(shares)) {
-    tree.children.push({ ...makeTree(Math.round(folders * share), `C:\\${name}`), name })
+    tree.children.push({ ...makeTree(Math.round(folders * share), `C:\\${name}`, chainShare), name })
   }
   recount(tree)
   return { volume: { id, root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true }, tree }

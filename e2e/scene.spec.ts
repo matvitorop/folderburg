@@ -1,7 +1,11 @@
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { buildCity } from '../src/core/buildCity'
+import { styleFor } from '../src/core/site'
 import { channels } from '../src/shared/api'
-import type { CitySnapshot, ScanStatus } from '../src/shared/types'
+import { config } from '../src/shared/config'
+import type { CitySnapshot, CityStyle, ScanStatus } from '../src/shared/types'
+import { makeDisk, makeSystemDisk } from '../tests/helpers/fakeDisk'
 import { createSandbox, launchApp, type Sandbox } from './launch'
 
 let sandbox: Sandbox
@@ -42,6 +46,32 @@ function screenPointOf(page: Page, id: string): Promise<{ x: number; y: number }
   return page.evaluate((placeId) => window.cityScene?.screenPointOf(placeId) ?? null, id)
 }
 
+/** The pixels of two screenshots, compared or counted in the window: Node has no PNG decoder. */
+function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water'): Promise<number> {
+  return page.evaluate(
+    async ({ encoded, what }) => {
+      const pictures = await Promise.all(
+        encoded.map(async (image) => {
+          const bytes = Uint8Array.from(atob(image), (char) => char.charCodeAt(0))
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+          context.drawImage(bitmap, 0, 0)
+          return context.getImageData(0, 0, bitmap.width, bitmap.height).data
+        })
+      )
+      const [a, b] = pictures
+      let count = 0
+      for (let i = 0; i < a!.length; i += 4) {
+        // Only water is much more blue than red; the sky is pale.
+        if (what === 'water') count += a![i + 2]! - a![i]! > 45 ? 1 : 0
+        else count += [0, 1, 2].some((channel) => a![i + channel] !== b![i + channel]) ? 1 : 0
+      }
+      return count / (a!.length / 4)
+    },
+    { encoded: images.map((image) => image.toString('base64')), what }
+  )
+}
+
 const scanning: ScanStatus = {
   state: 'scanning',
   progress: { volumeLabel: 'Система (C:)', folders: 12_000, files: 90_000 }
@@ -56,6 +86,42 @@ test('shows the city, and zooming in changes the picture', async () => {
   const near = await page.screenshot({ path: 'test-results/city-near.png' })
   expect(near.equals(far)).toBe(false)
 })
+
+for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
+  test(`shows a large made-up city: ${style}`, async () => {
+    const page = await openCity()
+    let seed = 1
+    while (styleFor(seed) !== style) seed += 1
+    // Few long chains of folders, as on a real computer.
+    const disks = [makeSystemDisk('C1', 4000, 0.1), makeDisk('D1', 'D', 2000, 0.1)]
+    const { city } = buildCity(disks, config, { seed })
+    expect(city.buildings.length).toBeGreaterThan(2000)
+    await send(channels.snapshot, { version: 3, scannedAtMs: 0, city })
+
+    const largest = city.buildings.reduce((a, b) => (b.info.size > a.info.size ? b : a))
+    await expect.poll(() => screenPointOf(page, largest.id)).not.toBeNull()
+    // A building that hangs in the air or drowns is not found where its roof should be.
+    const seen = await page.evaluate((ids) => {
+      const found = ids.filter((id) => {
+        const point = window.cityScene?.screenPointOf(id)
+        const place = point && window.cityScene?.pick(point.x, point.y)
+        return place?.type === 'building'
+      })
+      return found.length
+    }, city.buildings.map(({ id }) => id))
+    expect(seen).toBeGreaterThan(city.buildings.length * 0.95)
+    const far = await page.screenshot({ path: `test-results/city-${style}-far.png` })
+    expect(await shareOfPixels(page, [far], 'water')).toBeGreaterThan(0.003)
+
+    await page.mouse.move(700, 450)
+    for (let i = 0; i < 8; i += 1) await page.mouse.wheel(0, -500)
+    await page.mouse.down({ button: 'right' })
+    await page.mouse.move(760, 330, { steps: 3 })
+    await page.mouse.up({ button: 'right' })
+    await page.mouse.move(2, 2)
+    await page.screenshot({ path: `test-results/city-${style}-near.png` })
+  })
+}
 
 test('explains what happened when there are no disks', async () => {
   const page = await open(join(sandbox.disk, 'missing'))
@@ -130,6 +196,30 @@ test('highlights a place and removes the highlight', async () => {
   await highlightFirst(true)
   expect((await page.screenshot()).equals(plain)).toBe(false)
   await highlightFirst(false)
+  expect((await page.screenshot()).equals(plain)).toBe(true)
+})
+
+test('highlights a district with an outline on the ground and removes it', async () => {
+  const page = await openCity()
+  const highlight = (on: boolean): Promise<void> =>
+    page.evaluate(async (enabled) => {
+      const { snapshot } = await window.cityApi.getState()
+      const district = snapshot?.city.districts[0]
+      if (!district) throw new Error('The city has no districts')
+      window.cityScene?.highlight(enabled ? { type: 'district', district } : null)
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    }, on)
+  const plain = await page.screenshot()
+  await highlight(true)
+  const share = await shareOfPixels(
+    page,
+    [plain, await page.screenshot({ path: 'test-results/district.png' })],
+    'changed'
+  )
+  // An outline is thin: it does not fill the district.
+  expect(share).toBeGreaterThan(0.001)
+  expect(share).toBeLessThan(0.1)
+  await highlight(false)
   expect((await page.screenshot()).equals(plain)).toBe(true)
 })
 

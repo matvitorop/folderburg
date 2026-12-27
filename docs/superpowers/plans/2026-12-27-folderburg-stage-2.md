@@ -270,11 +270,11 @@ export function createGround(site: Site, bounds: City['bounds']): HeightAt // pr
 | Buildings | instances turned by `lot.turn`, standing on the ground under their center, 3 units deep into it; colors as in stage 1 |
 | Air | fog in the sky color from 1 to 3 city sizes |
 
-- [ ] **Step 1: Write failing tests.** Unit: dry land is never below 0.6, water is below -0.5, the ground under neighboring buildings differs by less than 8, same input gives the same height. e2e: the city shows; hovering a building and the street of a district finds the right place; highlight of a district is a visible outline on the ground and disappears; the camera tests of stage 1.5 still pass.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** Picking: `InstancedMesh` raycast for buildings; for the ground take the hit point and find the deepest district whose outline contains it. District highlight: a strip 1.6 wide along the outline, following the ground. Repaint the canvas only in `setCity`; free the old texture. The camera looks at the center of `bounds` and keeps above the ground by at least 6 units. Frames are drawn on demand, as before.
-- [ ] **Step 4: Run everything, open `test-results/city-far.png` and `city-near.png`,** compare with the preview: no water on buildings, no unpaved strips, no flicker, buildings do not float on slopes.
-- [ ] **Step 5: Commit** `feat: terrain, river and real streets`
+- [x] **Step 1: Write failing tests.** Unit: dry land is never below 0.6, water is below -0.5, the ground under neighboring buildings differs by less than 8, same input gives the same height. e2e: the city shows; hovering a building and the street of a district finds the right place; highlight of a district is a visible outline on the ground and disappears; the camera tests of stage 1.5 still pass.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** Picking: `InstancedMesh` raycast for buildings; for the ground take the hit point and find the deepest district whose outline contains it. District highlight: a strip 1.6 wide along the outline, following the ground. Repaint the canvas only in `setCity`; free the old texture. The camera looks at the center of `bounds` and keeps above the ground by at least 6 units. Frames are drawn on demand, as before.
+- [x] **Step 4: Run everything, open `test-results/city-far.png` and `city-near.png`,** compare with the preview: no water on buildings, no unpaved strips, no flicker, buildings do not float on slopes.
+- [x] **Step 5: Commit** `feat: terrain, river and real streets`
 
 ---
 

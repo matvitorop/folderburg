@@ -13,6 +13,9 @@ interface StyleSettings {
   /** Width of the city : its depth. */
   proportion: number
   plazaRadius: number
+  /** Height of the waves of the ground under the city, and of the hill at the plaza. */
+  relief: number
+  plazaHill: number
 }
 
 const styles: Record<CityStyle, StyleSettings> = {
@@ -23,7 +26,9 @@ const styles: Record<CityStyle, StyleSettings> = {
     river: { meander: 34, length: 170, halfWidth: 15, maxAngleDegrees: 60 },
     bay: 0,
     proportion: 1.05,
-    plazaRadius: 15
+    plazaRadius: 15,
+    relief: 10,
+    plazaHill: 30
   },
   port: {
     streets: [15, 9, 5, 3],
@@ -32,7 +37,9 @@ const styles: Record<CityStyle, StyleSettings> = {
     river: { meander: 16, length: 260, halfWidth: 20, maxAngleDegrees: 45 },
     bay: 150,
     proportion: 2.5,
-    plazaRadius: 17
+    plazaRadius: 17,
+    relief: 9,
+    plazaHill: 0
   },
   avenues: {
     streets: [21, 13, 6, 3],
@@ -41,7 +48,9 @@ const styles: Record<CityStyle, StyleSettings> = {
     river: { meander: 24, length: 340, halfWidth: 19, maxAngleDegrees: 60 },
     bay: 0,
     proportion: 1.15,
-    plazaRadius: 34
+    plazaRadius: 34,
+    relief: 7,
+    plazaHill: 0
   }
 }
 
@@ -132,6 +141,52 @@ export const config = {
     /** Only in blocks closer to the water than this every place is checked for it. */
     nearWater: 16
   },
+  ground: {
+    waterLevel: -0.5,
+    /** Dry land is never lower, so no ponds appear. */
+    dryLevel: 0.6,
+    /** The bank rises by this much within this distance from the water. */
+    bankRise: 1.6,
+    bankWidth: 12,
+    /** Under water the ground starts at `bedLevel` and falls by `bankSlope` per unit until the depth. */
+    bedLevel: -0.6,
+    bankSlope: 0.15,
+    waterDepth: 6,
+    /** The drawn bank enters the water by this much, so that no building at the water gets wet. */
+    bankOverlap: 2,
+    /** How wide the hill at the plaza is. */
+    plazaHillWidth: 95,
+    /** Hills begin this far outside the city. */
+    hillsMargin: 70,
+    /** The mesh has this many cells on a side; most of them are over the city. */
+    cells: 300,
+    cellsBeforeCity: 42,
+    /** The dense part of the mesh goes this far beyond the city. */
+    denseMargin: 130,
+    /** The land around the city is as wide as the city, but never less than this. */
+    minLandAround: 1600,
+    /** The edge of the mesh is stretched to here, far behind the fog. */
+    horizon: 30_000,
+    /** Side of the picture with streets, in pixels. */
+    textureSize: 4096,
+    /** The part of the picture on each side for the land around the dense part of the mesh. */
+    textureShareAround: 0.14,
+    sandWidth: 7,
+    /** Paved land around every drive, in widths of the street between drives. */
+    pavedShare: 0.6,
+    /** Width of the outline of a highlighted district, and its height above the ground. */
+    highlightWidth: 1.6,
+    highlightLift: 0.4,
+    /** Buildings go this deep into the ground, so that they do not hang over a slope. */
+    foundation: 3
+  },
+  fog: {
+    /** Where the fog begins and where it hides everything, in longest sides of the map. */
+    startInSides: 1,
+    endInSides: 3,
+    /** The fog of a tiny city is the same as of a city of this size. */
+    minSide: 400
+  },
   camera: {
     /** Tilt is measured from the vertical: 0 looks straight down. */
     minTiltDegrees: 10,
@@ -140,6 +195,8 @@ export const config = {
     startHeightInSides: 0.6,
     startBackInSides: 0.75,
     minDistance: 8,
+    /** The camera is never closer to the ground than this. */
+    minAboveGround: 6,
     /** The farthest distance, in longest sides of the map, but never less than minMaxDistance. */
     maxDistanceFactor: 1.5,
     minMaxDistance: 60,

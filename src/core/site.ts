@@ -246,7 +246,7 @@ function createRiver(
 }
 
 /** Shifts of all the waves; they depend only on the seed. */
-function phasesOf(seed: number): number[] {
+export function phasesOf(seed: number): number[] {
   const random = createRandom(seed)
   return Array.from({ length: 6 }, () => random() * TAU)
 }
@@ -258,7 +258,7 @@ function shoreAt(x: number, phases: number[], bay: number): number {
 }
 
 /** The river gets wider near its mouth. */
-function halfWidthAt(halfWidth: number, z: number): number {
+export function halfWidthAt(halfWidth: number, z: number): number {
   return halfWidth * (1 + 0.4 * smooth(-70, 0, z))
 }
 
@@ -297,7 +297,7 @@ function mix(from: number, to: number, share: number): number {
 }
 
 /** 0 below `from`, 1 above `to`, smooth between them. */
-function smooth(from: number, to: number, value: number): number {
+export function smooth(from: number, to: number, value: number): number {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)))
   return share * share * (3 - 2 * share)
 }

@@ -1,16 +1,10 @@
 import {
-  BoxGeometry,
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
-  InstancedMesh,
   MathUtils,
-  Matrix4,
-  Mesh,
-  MeshLambertMaterial,
   PerspectiveCamera,
-  Plane,
-  Quaternion,
   Raycaster,
   Scene,
   Spherical,
@@ -19,12 +13,13 @@ import {
   WebGLRenderer
 } from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
-import { centerOf, contains } from '../core/geometry'
-import { hashOf } from '../core/random'
+import { centerOf, contains, type Point } from '../core/geometry'
 import { config } from '../shared/config'
 import type { TermId } from '../shared/terms'
 import type { Building, City, District } from '../shared/types'
-import { clampTarget, distanceLimits, type GroundArea } from './cameraLimits'
+import { buildingColors, createBuildingView, type BuildingView } from './buildingView'
+import { clampTarget, distanceLimits, heightAbove, type GroundArea } from './cameraLimits'
+import { createGroundView, groundColors, type GroundView } from './groundView'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
 
@@ -53,38 +48,25 @@ interface View {
   offset: Spherical
 }
 
-/** One instance of the mesh and the building it stands for. */
-interface Block {
-  building: Building
-  color: Color
-  index: number
-}
-
 const SKY = '#cfe3ee'
-const GROUND = '#b9b29f'
-/** Districts by level; only the glossary uses these until the streets are painted. */
-const PLATES = ['#8f9a86', '#a3ab97', '#b5b8a6']
-const BUILDINGS = ['#d8cfc0', '#c9b8a2', '#bfc4c6', '#a9b2b8']
-const TOWER = '#6f7f8f'
-const DENIED = '#5a5a5a'
-const HIGHLIGHT = '#e0a030'
+
+/** Every district is streets with lawns between them. */
+const LAND = [groundColors.street, groundColors.lawn]
 
 /** The colors in which the scene draws each kind of place; an ordinary building has one of several. */
 export const termColors: Record<TermId, readonly string[]> = {
-  city: [GROUND],
-  okruh: [PLATES[0]!],
-  district: [PLATES[1]!],
-  quarter: [PLATES[2]!],
-  building: BUILDINGS,
-  skyscraper: [TOWER],
-  dormitory: BUILDINGS,
-  suburb: BUILDINGS,
-  locked: [DENIED]
+  city: [groundColors.grass, groundColors.water],
+  okruh: LAND,
+  district: LAND,
+  quarter: LAND,
+  building: buildingColors.ordinary,
+  skyscraper: [buildingColors.tower],
+  dormitory: buildingColors.ordinary,
+  suburb: buildingColors.ordinary,
+  locked: [buildingColors.denied]
 }
 
 const FIELD_OF_VIEW = 45
-/** The ground continues a little beyond the city. */
-const GROUND_FACTOR = 1.2
 
 /** onHomeMove runs after every step of the move home: the city shifts under a cursor that stands still. */
 export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => void = () => {}): CityScene {
@@ -96,11 +78,8 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
   sun.position.set(-1, 1.6, 0.7)
   scene.add(sun, new HemisphereLight('#ffffff', '#8a8578', 1.6))
 
-  const geometry = new BoxGeometry(1, 1, 1)
-  const material = new MeshLambertMaterial()
-  const ground = new Mesh(geometry, new MeshLambertMaterial({ color: GROUND }))
-  ground.visible = false
-  scene.add(ground)
+  const fog = new Fog(SKY)
+  scene.fog = fog
 
   const camera = new PerspectiveCamera(FIELD_OF_VIEW)
   const controls = new MapControls(camera, canvas)
@@ -112,14 +91,13 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
   /** The longest side of the map. */
   let side = 0
   let area: GroundArea = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }
-  /** This point of the map is at (0, 0) of the scene. */
-  let middle = { x: 0, z: 0 }
-  let mesh: InstancedMesh | null = null
-  /** In the order of the instances. */
-  let buildings: Building[] = []
+  /** Where the camera looks first. */
+  let middle = new Vector3()
+  let groundView: GroundView | null = null
+  let buildingView: BuildingView | null = null
   let districts: District[] = []
-  let blocks = new Map<string, Block>()
-  let highlighted: Block | null = null
+  /** The id of the highlighted district. */
+  let outlined: string | null = null
   let frame = 0
   let userIsMoving = false
   let userMovedCamera = false
@@ -132,7 +110,8 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
     // Depth precision is limited: a near plane that is too close makes distant walls flicker.
     const distance = controls.getDistance()
     camera.near = Math.max(0.5, distance / 50)
-    camera.far = distance + 4 * side + 100
+    // The fog hides everything beyond this.
+    camera.far = fog.far
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
   }
@@ -146,7 +125,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
   function homeView(): View {
     const { startHeightInSides, startBackInSides } = config.camera
     const offset = new Vector3(0, startHeightInSides * side, startBackInSides * side)
-    return { target: new Vector3(), offset: new Spherical().setFromVector3(offset) }
+    return { target: middle.clone(), offset: new Spherical().setFromVector3(offset) }
   }
 
   function currentView(): View {
@@ -179,12 +158,27 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
     showWholeCity()
   }
 
+  /** The surface under a point: the ground or the water. */
+  function surfaceAt({ x, z }: Vector3): number {
+    return Math.max(config.ground.waterLevel, groundView?.heightAt(x, z) ?? 0)
+  }
+
   /** Moves the target back over the city and the camera with it, so that the view does not tilt. */
   function keepOverCity(): void {
-    const { x, z } = clampTarget(controls.target, area)
-    const shift = new Vector3(x - controls.target.x, 0, z - controls.target.z)
-    controls.target.add(shift)
+    const { target } = controls
+    const { x, z } = clampTarget(target, area)
+    const shift = new Vector3(x - target.x, 0, z - target.z)
+    // The target follows the ground; otherwise the camera could not come close to a low street.
+    shift.y = surfaceAt(new Vector3(x, 0, z)) - target.y
+    target.add(shift)
     camera.position.add(shift)
+  }
+
+  function keepAboveGround(): void {
+    const height = heightAbove(camera.position.y, surfaceAt(camera.position), config)
+    if (height === camera.position.y) return
+    camera.position.y = height
+    camera.lookAt(controls.target)
   }
 
   function resize(): void {
@@ -200,63 +194,31 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
     render()
   }
 
-  function addBuildings(): void {
-    const next = new InstancedMesh(geometry, material, buildings.length)
-    // Culling is not worth it: the city is almost always in view.
-    next.frustumCulled = false
-    const matrix = new Matrix4()
-    const rotation = new Quaternion()
-    const up = new Vector3(0, 1, 0)
-    buildings.forEach((building, index) => {
-      const { lot, height } = building
-      const color = new Color(colorOf(building))
-      // Lots turn from +x towards +z, three.js turns the other way.
-      rotation.setFromAxisAngle(up, -lot.turn)
-      const center = new Vector3(lot.x - middle.x, height / 2, lot.z - middle.z)
-      next.setMatrixAt(index, matrix.compose(center, rotation, new Vector3(lot.width, height, lot.depth)))
-      next.setColorAt(index, color)
-      blocks.set(building.id, { building, color, index })
-    })
-    mesh = next
-    scene.add(next)
-  }
-
-  function removeBuildings(): void {
-    if (mesh) {
-      scene.remove(mesh)
-      mesh.dispose()
+  function dispose(views: (GroundView | BuildingView | null)[]): void {
+    for (const view of views) {
+      if (!view) continue
+      scene.remove(view.object)
+      view.dispose()
     }
-    mesh = null
-    blocks = new Map()
-    highlighted = null
   }
 
   /** The middle of the roof, or the center of a district on the ground. */
   function topOf(id: string): Vector3 | null {
-    const building = blocks.get(id)?.building
-    if (building) return new Vector3(building.lot.x - middle.x, building.height, building.lot.z - middle.z)
+    const roof = buildingView?.roofOf(id)
+    if (roof) return roof
     const district = districts.find((candidate) => candidate.id === id)
-    if (!district) return null
-    const center = centerOf(district.outline)
-    return new Vector3(center.x - middle.x, 0, center.z - middle.z)
+    if (!district || !groundView) return null
+    const { x, z } = centerOf(district.outline)
+    return new Vector3(x, groundView.heightAt(x, z), z)
   }
 
-  /** The deepest district at the point where the ray meets the ground. */
-  function districtUnder(raycaster: Raycaster): District | null {
-    const point = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0)), new Vector3())
-    if (!point) return null
-    const onMap = { x: point.x + middle.x, z: point.z + middle.z }
+  function deepestDistrictAt(point: Point): District | null {
     let deepest: District | null = null
     for (const district of districts) {
       if (deepest && district.level <= deepest.level) continue
-      if (contains(district.outline, onMap)) deepest = district
+      if (contains(district.outline, point)) deepest = district
     }
     return deepest
-  }
-
-  function paint(block: Block, color: Color): void {
-    mesh?.setColorAt(block.index, color)
-    if (mesh?.instanceColor) mesh.instanceColor.needsUpdate = true
   }
 
   controls.addEventListener('start', () => {
@@ -271,6 +233,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       userMovedCamera = true
       keepOverCity()
     }
+    keepAboveGround()
     requestRender()
   })
   const resizeObserver = new ResizeObserver(resize)
@@ -279,21 +242,29 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
 
   return {
     setCity(city) {
-      removeBuildings()
+      const old = [groundView, buildingView]
+      for (const view of old) if (view) scene.remove(view.object)
+      outlined = null
       const { minX, maxX, minZ, maxZ } = city.bounds
       side = Math.max(maxX - minX, maxZ - minZ)
-      middle = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 }
       area = areaOver(city)
-      ;({ buildings, districts } = city)
-      addBuildings()
+      districts = city.districts
+      const { maxTextureSize } = renderer.capabilities
+      groundView = createGroundView(city, maxTextureSize, renderer.capabilities.getMaxAnisotropy())
+      buildingView = createBuildingView(city.buildings, groundView.heightAt)
+      scene.add(groundView.object, buildingView.object)
 
-      ground.visible = side > 0
-      ground.scale.set(side * GROUND_FACTOR, 1, side * GROUND_FACTOR)
-      ground.position.y = -0.5
+      middle = new Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
+      middle.y = surfaceAt(middle)
+      const visibleSide = Math.max(side, config.fog.minSide)
+      fog.near = config.fog.startInSides * visibleSide
+      fog.far = config.fog.endInSides * visibleSide
 
       if (userMovedCamera) controls.maxDistance = Math.max(controls.maxDistance, distanceLimits(side, config).max)
       else showWholeCity()
       render()
+      // Only now: the new city has used the compiled shaders of the old one, and compiling is slow.
+      dispose(old)
     },
 
     pick(clientX, clientY) {
@@ -303,21 +274,21 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       const raycaster = new Raycaster()
       raycaster.setFromCamera(pointer, camera)
 
-      // Buildings stand on the ground, so the ground is never in front of them.
-      const [hit] = mesh ? raycaster.intersectObject(mesh) : []
-      const building = hit?.instanceId === undefined ? undefined : buildings[hit.instanceId]
-      if (building) return { type: 'building', building }
-      const district = districtUnder(raycaster)
+      const onGround = groundView?.hit(raycaster.ray, camera.far) ?? null
+      const hit = buildingView?.hit(raycaster) ?? null
+      // A hill may stand in front of a building.
+      if (hit && (!onGround || hit.distance <= onGround.distance)) return { type: 'building', building: hit.building }
+      const district = onGround && deepestDistrictAt(onGround)
       return district && { type: 'district', district }
     },
 
     highlight(place) {
-      // Districts are not drawn yet, so there is nothing to highlight.
-      const next = place?.type === 'building' ? (blocks.get(place.building.id) ?? null) : null
-      if (next === highlighted) return
-      if (highlighted) paint(highlighted, highlighted.color)
-      if (next) paint(next, new Color(HIGHLIGHT))
-      highlighted = next
+      buildingView?.highlight(place?.type === 'building' ? place.building.id : null)
+      const district = place?.type === 'district' ? place.district : null
+      if (outlined !== (district?.id ?? null)) {
+        groundView?.outline(district?.outline ?? null)
+        outlined = district?.id ?? null
+      }
       requestRender()
     },
 
@@ -361,10 +332,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       stopGoingHome()
       resizeObserver.disconnect()
       controls.dispose()
-      removeBuildings()
-      geometry.dispose()
-      material.dispose()
-      ground.material.dispose()
+      dispose([groundView, buildingView])
       renderer.dispose()
     }
   }
@@ -383,16 +351,9 @@ function viewBetween(from: View, to: View, share: number): View {
   }
 }
 
-/** The city with a margin on each side; its center is at (0, 0). */
-function areaOver({ bounds }: City): GroundArea {
-  const x = (bounds.maxX - bounds.minX) * (0.5 + config.camera.edgeMargin)
-  const z = (bounds.maxZ - bounds.minZ) * (0.5 + config.camera.edgeMargin)
-  return { minX: -x, maxX: x, minZ: -z, maxZ: z }
-}
-
-function colorOf({ id, kind, info }: Building): string {
-  if (info.denied) return DENIED
-  if (kind === 'tower') return TOWER
-  // The color depends only on the id, so it stays the same after every scan.
-  return BUILDINGS[hashOf(id) % BUILDINGS.length]!
+/** The city with a margin on each side. */
+function areaOver({ bounds: { minX, maxX, minZ, maxZ } }: City): GroundArea {
+  const x = (maxX - minX) * config.camera.edgeMargin
+  const z = (maxZ - minZ) * config.camera.edgeMargin
+  return { minX: minX - x, maxX: maxX + x, minZ: minZ - z, maxZ: maxZ + z }
 }

@@ -7,7 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Buildings stand along curved streets and are turned to face them, instead of a grid of rectangles. System folders and personal files stand on different banks. The ground is still plain: streets and the river are not drawn yet, so districts have no color or highlight. The first launch scans the drives again.
+- Buildings stand along curved streets and are turned to face them, instead of a grid of rectangles. System folders and personal files stand on different banks. The first launch scans the drives again.
+- The city has real ground: a river, the sea with a sandy shore, low hills under the streets and high ones around the city, painted streets, lawns, parks and a plaza, and fog in the distance. A district under the cursor gets an outline on the ground.
+- The camera follows the ground and never goes under it.
 
 ## [0.1.0] - 2026-12-27
 
