@@ -20,3 +20,4 @@ npm run dev | npm run typecheck | npm test | npm run e2e
 
 ## Done means
 typecheck, test and e2e are green; scene changes are checked with a screenshot.
+Every user-visible change gets a line in CHANGELOG.md under Unreleased.

@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Only the last step needs write access, and it gets its own token.
+          persist-credentials: false
+      # Goes first, so that a wrong tag fails before the long checks.
+      # tests/release.test.ts runs this script.
+      - name: Prepare the release notes
+        shell: powershell
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = ([IO.File]::ReadAllText("$PWD\package.json") | ConvertFrom-Json).version
+          if ($tag -cne "v$version") {
+            Write-Host "::error::The tag $tag does not match the version $version in package.json."
+            exit 1
+          }
+          $changelog = [IO.File]::ReadAllText("$PWD\CHANGELOG.md")
+          $heading = [regex]::Escape("## [$version]")
+          $section = [regex]::Match($changelog, "(?ms)^$heading[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          if (-not $section) {
+            Write-Host "::error::CHANGELOG.md has no section for the version $version."
+            exit 1
+          }
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\release-notes.md", $section)
+      # The same checks as in ci.yml.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx electron --version
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results
+          path: test-results
+      - name: Create the release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME --verify-tag --title $env:GITHUB_REF_NAME --notes-file "$env:RUNNER_TEMP\release-notes.md"

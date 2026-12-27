@@ -1,8 +1,8 @@
-# Disk City
+# Folderburg
 
-A local Windows app that shows the folders of your computer as a 3D city. Drives and large folders become districts, smaller folders become buildings, and a bigger folder gets a taller building. Point at any place to see its name, path, size, number of files and dates.
+A local Windows app that shows the folders of your computer as a 3D city. Drives and large folders become districts, smaller folders become buildings, and a bigger folder gets a taller building. Point at any place to see its name, path, size, number of files and dates. The glossary in the app explains what each place really is.
 
-This is stage 1 of 6: plain blocks, one city for all fixed drives. The interface is in Ukrainian.
+This is an early version with plain blocks: one city for all fixed drives. The interface is in Ukrainian, and the window is called «Місто з диска».
 
 ## Your files are safe
 
@@ -13,7 +13,7 @@ This is stage 1 of 6: plain blocks, one city for all fixed drives. The interface
 
 ## Start
 
-You need Windows and Node.js.
+You need Windows and Node.js 22.12 or newer.
 
 ```powershell
 npm install
@@ -29,6 +29,7 @@ The first launch scans the drives and shows the progress. Later launches show th
 | Move across the city | drag with the left button |
 | Turn and tilt | drag with the right button |
 | Zoom to the cursor | wheel |
+| Return to the first view | the `До центру` button or the `Home` key |
 
 ## Commands
 
@@ -42,7 +43,7 @@ The first launch scans the drives and shows the progress. Later launches show th
 
 All thresholds, such as the number of buildings and the width of streets, are in [src/shared/config.ts](src/shared/config.ts).
 
-## Known limits of stage 1
+## Known limits
 
 - Buildings may change places after a new scan.
 - Sizes of system folders are incomplete, because some of them are closed without administrator rights.
@@ -50,4 +51,8 @@ All thresholds, such as the number of buildings and the width of streets, are in
 
 ## Documentation
 
-The [design](docs/superpowers/specs/2026-12-22-disk-city-design.md) and the [stage 1 plan](docs/superpowers/plans/2026-12-23-disk-city-stage-1.md) are in Ukrainian.
+The [design](docs/superpowers/specs/2026-12-22-disk-city-design.md) and the [stage 1 plan](docs/superpowers/plans/2026-12-23-disk-city-stage-1.md) are in Ukrainian. The [changelog](CHANGELOG.md) lists what each version added.
+
+## License
+
+[MIT](LICENSE)
