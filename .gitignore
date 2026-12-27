@@ -1,4 +1,19 @@
 node_modules
 out
+dist
 test-results
 playwright-report
+
+# logs and secrets
+*.log
+.env
+.env.*
+
+# local agent files
+.superpowers/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# system files
+Thumbs.db
+.DS_Store
