@@ -321,14 +321,14 @@ export function createScenery(city: City): Scenery // prototype: T, br, piers, b
 
 ### Task 8: Walk through and release 0.2.0
 
-- [ ] **Step 1: The user checks on the real computer**
-  - [ ] The city looks like a city: no straight grid, no ponds on houses, no green unpaved strips.
-  - [ ] Windows and programs are on one bank, personal files, Steam and other drives on the other.
-  - [ ] Close, create a few folders, open: known places did not move.
-  - [ ] `Перебудувати місто` three times: three clearly different cities.
-  - [ ] Moving the camera is smooth. If not: first trees down to 6000, then the canvas to 2048.
-- [ ] **Step 2: Tune only `config.ts`.** Show before and after screenshots.
-- [ ] **Step 3: Docs.** `README.md`: the three characters, the rebuild button, known limits (a new folder is one building until a rebuild), and **a first picture**: a screenshot of a made-up city from `tests/helpers/fakeCity.ts`, never of a real computer. `CLAUDE.md`: title `# Folderburg` and the rule `Places are stable: nothing in a saved design moves except on an explicit rebuild.` `CHANGELOG.md`: section `0.2.0`; mention that the first start builds a new city.
+- [x] **Step 1: The user checks on the real computer**
+  - [x] The city looks like a city: no straight grid, no ponds on houses, no green unpaved strips.
+  - [x] Windows and programs are on one bank, personal files, Steam and other drives on the other.
+  - [x] Close, create a few folders, open: known places did not move.
+  - [x] `Перебудувати місто` three times: three clearly different cities.
+  - [x] Moving the camera is smooth. If not: first trees down to 6000, then the canvas to 2048.
+- [x] **Step 2: Tune only `config.ts`.** Show before and after screenshots.
+- [x] **Step 3: Docs.** `README.md`: the three characters, the rebuild button, known limits (a new folder is one building until a rebuild), and **a first picture**: a screenshot of a made-up city from `tests/helpers/fakeCity.ts`, never of a real computer. `CLAUDE.md`: title `# Folderburg` and the rule `Places are stable: nothing in a saved design moves except on an explicit rebuild.` `CHANGELOG.md`: section `0.2.0`; mention that the first start builds a new city.
 - [ ] **Step 4: Set version `0.2.0`, commit** `chore: release 0.2.0`**, open a pull request into `main` and stop.**
 - [ ] **Step 5: After the user merges it and says yes,** tag `v0.2.0`, push the tag, wait for the workflow and show the link.
 
