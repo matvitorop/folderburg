@@ -8,21 +8,24 @@ export const config = {
   minBuildingsPerVolume: 150,
   /** With more subfolders than this, the smallest are merged into one building. */
   maxChildren: 60,
-  /** Gaps between plots by district level; deeper levels get 1. */
-  streetWidths: [12, 6, 3],
-  /** The map grows until every building is at least this wide. */
-  minBuildingSide: 1,
-  /** On a larger plot the building stands in the center. */
-  maxBuildingSide: 24,
+  /** Gaps between neighbors by their level: 0 is between volumes. */
+  streetWidths: [14, 7, 4, 2.5],
+  /** The gap on all deeper levels. */
+  deepStreetWidth: 1.5,
+  /** Sides of the smallest and the largest building. */
+  minFootprint: 3,
+  maxFootprint: 14,
   /** Each district level is raised by this much above the previous one. */
   districtThickness: 0.2,
   camera: {
     /** Tilt is measured from the vertical: 0 looks straight down. */
     minTiltDegrees: 10,
     maxTiltDegrees: 80,
-    startTiltDegrees: 45,
+    /** First view: how high and how far back the camera is, in longest sides of the map. */
+    startHeightInSides: 0.6,
+    startBackInSides: 0.75,
     minDistance: 8,
-    /** The farthest distance, in sides of the map. */
+    /** The farthest distance, in longest sides of the map. */
     maxDistanceInSides: 2
   }
 }

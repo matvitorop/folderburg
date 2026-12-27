@@ -81,15 +81,17 @@ export interface Building {
 }
 
 export interface City {
-  /** The map is a square with this side. */
-  side: number
+  /** The size of the map; its corner is at (0, 0). */
+  width: number
+  depth: number
   districts: District[]
   buildings: Building[]
 }
 
 /** What is saved between launches. */
 export interface CitySnapshot {
-  version: 1
+  /** 1 was the old, sparse layout. */
+  version: 2
   scannedAtMs: number
   city: City
 }

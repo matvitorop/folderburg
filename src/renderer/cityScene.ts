@@ -50,25 +50,27 @@ interface Block {
 }
 
 const SKY = '#cfe3ee'
-const GROUND = '#d9d4c7'
-const BUILDING = '#8f959b'
+const GROUND = '#b9b29f'
+/** District plates by level; deeper levels get the last color. */
+const PLATES = ['#8f9a86', '#a3ab97', '#b5b8a6', '#c3c3b4']
+const DEEP_PLATE = '#cdccc0'
+const BUILDINGS = ['#d8cfc0', '#c9b8a2', '#bfc4c6', '#a9b2b8']
 const TOWER = '#6f7f8f'
 const DENIED = '#5a5a5a'
 const HIGHLIGHT = '#e0a030'
-const WHITE = new Color('#ffffff')
 
 const FIELD_OF_VIEW = 45
 /** The ground continues a little beyond the city. */
 const GROUND_FACTOR = 1.2
-const FIT_MARGIN = 1.05
 
 export function createCityScene(canvas: HTMLCanvasElement): CityScene {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   const scene = new Scene()
   scene.background = new Color(SKY)
-  const sun = new DirectionalLight('#ffffff', 2)
-  sun.position.set(-1, 2, 1.5)
-  scene.add(sun, new HemisphereLight('#ffffff', GROUND, 1.8))
+  const sun = new DirectionalLight('#fff4e0', 2.2)
+  // Off both axes, so the visible sides of a building differ in brightness.
+  sun.position.set(-1, 1.6, 0.7)
+  scene.add(sun, new HemisphereLight('#ffffff', '#8a8578', 1.6))
 
   const geometry = new BoxGeometry(1, 1, 1)
   const material = new MeshLambertMaterial()
@@ -84,8 +86,8 @@ export function createCityScene(canvas: HTMLCanvasElement): CityScene {
   controls.maxPolarAngle = MathUtils.degToRad(config.camera.maxTiltDegrees)
   controls.minDistance = config.camera.minDistance
 
+  /** The longest side of the map. */
   let side = 0
-  let tallest = 0
   let meshes: InstancedMesh[] = []
   let blocks = new Map<string, Block>()
   let highlighted: Block | null = null
@@ -109,28 +111,12 @@ export function createCityScene(canvas: HTMLCanvasElement): CityScene {
     if (frame === 0) frame = requestAnimationFrame(render)
   }
 
-  /** Looks at the center so that the whole city, roofs included, fits in the window. */
+  /** Looks at the center of the city from the south. */
   function showWholeCity(): void {
-    const tilt = MathUtils.degToRad(config.camera.startTiltDegrees)
-    const towardsCamera = new Vector3(0, Math.cos(tilt), Math.sin(tilt))
-    const up = new Vector3(0, Math.sin(tilt), -Math.cos(tilt))
-    const tanY = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2))
-    const tanX = tanY * camera.aspect
-
-    let distance = config.camera.minDistance
-    for (const x of [-side / 2, side / 2]) {
-      for (const y of [0, tallest]) {
-        for (const z of [-side / 2, side / 2]) {
-          const corner = new Vector3(x, y, z)
-          const needed = Math.max(Math.abs(corner.x) / tanX, Math.abs(corner.dot(up)) / tanY)
-          distance = Math.max(distance, (needed + corner.dot(towardsCamera)) * FIT_MARGIN)
-        }
-      }
-    }
-    // A narrow window or a very tall tower may need more than the usual limit.
-    controls.maxDistance = Math.max(config.camera.maxDistanceInSides * side, distance)
+    const { startHeightInSides, startBackInSides, maxDistanceInSides } = config.camera
+    controls.maxDistance = maxDistanceInSides * side
     controls.target.set(0, 0, 0)
-    camera.position.copy(towardsCamera).multiplyScalar(distance)
+    camera.position.set(0, startHeightInSides * side, startBackInSides * side)
     controls.update()
   }
 
@@ -195,14 +181,13 @@ export function createCityScene(canvas: HTMLCanvasElement): CityScene {
   return {
     setCity(city) {
       removeBlocks()
-      side = city.side
-      const plates = city.districts.map((district) => plateOf(district, side))
+      side = Math.max(city.width, city.depth)
+      const plates = city.districts.map((district) => plateOf(district, city))
       const buildings = city.buildings.map((building) =>
-        blockOf(building, side, groundLevelUnder(building, city.districts))
+        blockOf(building, city, groundLevelUnder(building, city.districts))
       )
       addBlocks(plates)
       addBlocks(buildings)
-      tallest = buildings.reduce((max, { box }) => Math.max(max, box.max.y), 0)
 
       ground.visible = side > 0
       ground.scale.set(side * GROUND_FACTOR, 1, side * GROUND_FACTOR)
@@ -278,21 +263,30 @@ function plateTop(level: number): number {
   return (level + 1) * config.districtThickness
 }
 
-function plateOf(district: District, side: number): Omit<Block, 'mesh' | 'index'> {
+function plateOf(district: District, city: City): Omit<Block, 'mesh' | 'index'> {
   const top = plateTop(district.level)
   return {
     place: { type: 'district', district },
-    box: boxOver(district.rect, side, top - config.districtThickness, top),
-    color: new Color(GROUND).lerp(WHITE, Math.min(0.8, 0.15 * (district.level + 1)))
+    box: boxOver(district.rect, city, top - config.districtThickness, top),
+    color: new Color(PLATES[district.level] ?? DEEP_PLATE)
   }
 }
 
-function blockOf(building: Building, side: number, bottom: number): Omit<Block, 'mesh' | 'index'> {
+function blockOf(building: Building, city: City, bottom: number): Omit<Block, 'mesh' | 'index'> {
   return {
     place: { type: 'building', building },
-    box: boxOver(building.rect, side, bottom, bottom + building.height),
-    color: new Color(building.info.denied ? DENIED : building.kind === 'tower' ? TOWER : BUILDING)
+    box: boxOver(building.rect, city, bottom, bottom + building.height),
+    color: new Color(colorOf(building))
   }
+}
+
+function colorOf({ id, kind, info }: Building): string {
+  if (info.denied) return DENIED
+  if (kind === 'tower') return TOWER
+  // The color depends only on the id, so it stays the same after every scan.
+  let hash = 0
+  for (let i = 0; i < id.length; i += 1) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0
+  return BUILDINGS[hash % BUILDINGS.length]!
 }
 
 /** Buildings stand on the plate of their own district; otherwise deep plates would bury low ones. */
@@ -310,8 +304,8 @@ function groundLevelUnder({ rect }: Building, districts: District[]): number {
 }
 
 /** The city is described from its corner, but the center of the map is at (0, 0). */
-function boxOver(rect: Rect, side: number, bottom: number, top: number): Box3 {
-  const x = rect.x - side / 2
-  const z = rect.z - side / 2
+function boxOver(rect: Rect, city: City, bottom: number, top: number): Box3 {
+  const x = rect.x - city.width / 2
+  const z = rect.z - city.depth / 2
   return new Box3(new Vector3(x, bottom, z), new Vector3(x + rect.width, top, z + rect.depth))
 }

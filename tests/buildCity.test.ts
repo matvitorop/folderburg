@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { buildCity } from '../src/core/buildCity'
-import { heightFor } from '../src/core/layout'
+import { footprintFor, heightFor } from '../src/core/layout'
 import { config } from '../src/shared/config'
 import type { Building, City, FolderNode, Rect, ScannedVolume } from '../src/shared/types'
 
@@ -34,14 +34,16 @@ function emptyFolder(name: string, path: string): FolderNode {
   }
 }
 
-/** A made-up nested tree of `count` folders, each with files of its own. */
-function makeTree(count: number, root = 'C:\\'): FolderNode {
+/**
+ * A made-up nested tree of `count` folders, each with files of its own.
+ * `chainShare` of them grow from recent folders: half makes the tree about 30 levels deep.
+ */
+function makeTree(count: number, root = 'C:\\', chainShare = 0.5): FolderNode {
   const random = randomFrom(count)
   const tree = emptyFolder(root, root)
   const folders = [tree]
   for (let i = 1; i <= count; i += 1) {
-    // Half of the folders grow from recent ones: this makes the tree deep.
-    const from = random() < 0.5 ? Math.max(0, folders.length - 5) : 0
+    const from = random() < chainShare ? Math.max(0, folders.length - 5) : 0
     const parent = folders[from + Math.floor(random() * (folders.length - from))] ?? tree
     const name = `folder${i}`
     const folder = emptyFolder(name, parent === tree ? root + name : `${parent.path}\\${name}`)
@@ -59,11 +61,11 @@ function makeTree(count: number, root = 'C:\\'): FolderNode {
   return tree
 }
 
-function disk(id: string, letter: string, folders: number): ScannedVolume {
+function disk(id: string, letter: string, folders: number, chainShare?: number): ScannedVolume {
   const root = `${letter}:\\`
   return {
     volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed' },
-    tree: makeTree(folders, root)
+    tree: makeTree(folders, root, chainShare)
   }
 }
 
@@ -93,7 +95,7 @@ function overlappingPairs(buildings: Building[]): string[] {
 
 const volumeIdOf = (place: { id: string }): string | undefined => place.id.split('|')[0]
 
-const emptyCity: City = { side: 0, districts: [], buildings: [] }
+const emptyCity: City = { width: 0, depth: 0, districts: [], buildings: [] }
 
 test('height is logarithmic', () => {
   expect(heightFor(0)).toBe(1)
@@ -102,8 +104,14 @@ test('height is logarithmic', () => {
   expect(heightFor(100 * GIB)).toBeLessThanOrEqual(40)
 })
 
+test('footprint is logarithmic and limited', () => {
+  expect(footprintFor(0, config)).toBe(3)
+  expect(footprintFor(MIB, config)).toBeCloseTo(3.7)
+  expect(footprintFor(1000 * GIB, config)).toBe(14)
+})
+
 test('buildings do not overlap and stay in their districts', () => {
-  const { side, districts, buildings } = buildCity(twoDisks(), config)
+  const { width, depth, districts, buildings } = buildCity(twoDisks(), config)
   const outside = buildings.filter((building) => {
     const home = districts.find((d) => d.level === 0 && volumeIdOf(d) === volumeIdOf(building))
     return !home || !contains(home.rect, building.rect)
@@ -112,17 +120,39 @@ test('buildings do not overlap and stay in their districts', () => {
   expect(buildings.length).toBeGreaterThan(1000)
   expect(overlappingPairs(buildings)).toEqual([])
   expect(outside).toEqual([])
-  expect(districts.filter((d) => !contains({ x: 0, z: 0, width: side, depth: side }, d.rect))).toEqual([])
+  expect(districts.filter((d) => !contains({ x: 0, z: 0, width, depth }, d.rect))).toEqual([])
 })
 
 test('no building disappears', () => {
   const { districts, buildings } = buildCity([disk('AAAA1111', 'C', 3000)], config)
-  const sides = buildings.flatMap(({ rect }) => [rect.width, rect.depth])
 
   expect(Math.max(...districts.map((d) => d.level))).toBeGreaterThan(9)
   expect(buildings.length).toBeGreaterThan(2000)
-  expect(Math.min(...sides)).toBeGreaterThanOrEqual(1)
-  expect(Math.max(...sides)).toBeLessThanOrEqual(24)
+})
+
+test('keeps the city dense', () => {
+  // Every level adds streets, so the density is checked on a tree without artificially long chains.
+  const { width, depth, buildings } = buildCity([disk('AAAA1111', 'C', 3000, 0)], config)
+
+  expect(buildings.length).toBeGreaterThan(2000)
+  expect(Math.max(width, depth)).toBeLessThanOrEqual(2000)
+})
+
+test('keeps footprints in range', () => {
+  const { buildings } = buildCity([disk('AAAA1111', 'C', 3000)], config)
+  const sides = buildings.flatMap(({ rect }) => [rect.width, rect.depth])
+
+  expect(Math.min(...sides)).toBeGreaterThanOrEqual(3)
+  expect(Math.max(...sides)).toBeLessThanOrEqual(14)
+})
+
+test('districts of the same level do not overlap', () => {
+  const { districts } = buildCity(twoDisks(), config)
+  const pairs = districts.flatMap((a, index) =>
+    districts.slice(index + 1).filter((b) => a.level === b.level && overlap(a.rect, b.rect))
+  )
+
+  expect(pairs).toEqual([])
 })
 
 test('has as many disks as were given', () => {
