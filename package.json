@@ -9,7 +9,8 @@
     "build": "electron-vite build",
     "typecheck": "tsc",
     "test": "vitest run --dir tests --passWithNoTests",
-    "e2e": "npm run build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "shortcut": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1"
   },
   "dependencies": {
     "three": "^0.188.0"

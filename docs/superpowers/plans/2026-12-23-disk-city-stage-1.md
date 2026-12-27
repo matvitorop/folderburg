@@ -610,15 +610,16 @@ test('дата', () => {
 
 **Files:**
 - Create: `scripts/create-shortcut.ps1`, `README.md`
+- Test: `tests/shortcut.test.ts`
 - Modify: `package.json`, `src/shared/config.ts` (якщо підбираються пороги)
 
-- [ ] **Step 1: Написати `create-shortcut.ps1`**
+- [x] **Step 1: Написати `create-shortcut.ps1`**
 
 Через `WScript.Shell` створює `Місто з диска.lnk` у `[Environment]::GetFolderPath('Desktop')` (так працює і з робочим столом в OneDrive). `TargetPath`: `node_modules\electron\dist\electron.exe`; `Arguments`: шлях проєкту в лапках; `WorkingDirectory`: проєкт. Файл зберегти в UTF-8 з BOM, інакше Windows PowerShell зіпсує кирилицю.
 
 Скрипт npm: `"shortcut": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1"`.
 
-- [ ] **Step 2: Перевірити ярлик**
+- [x] **Step 2: Перевірити ярлик**
 
 Run: `npm run shortcut`. Подвійний клік відкриває вікно без консолі. Другий подвійний клік показує те саме вікно.
 
@@ -632,9 +633,9 @@ Run: `npm run shortcut`. Подвійний клік відкриває вікн
 
 Записати в README час сканування, кількість папок і будинків. Якщо місто надто порожнє або щільне, змінювати лише `config.ts`.
 
-- [ ] **Step 4: Написати `README.md`**: що це, як запустити, команди, що програма лише читає імена й метадані. Без скриншотів справжнього диска.
+- [x] **Step 4: Написати `README.md`**: що це, як запустити, команди, що програма лише читає імена й метадані. Без скриншотів справжнього диска.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: desktop shortcut and readme"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: desktop shortcut and readme"`
 
 ## Відомі обмеження етапу 1
 
