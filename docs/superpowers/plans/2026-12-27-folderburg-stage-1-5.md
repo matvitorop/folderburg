@@ -106,7 +106,7 @@ export function clampTarget(target: { x: number; z: number }, area: GroundArea):
   Runners have no graphics card. If WebGL does not start there, add `--enable-unsafe-swiftshader` to the test launch, only when `process.env.CI` is set.
 - [x] **Step 6: Add to `CLAUDE.md`:** `Every user-visible change gets a line in CHANGELOG.md under Unreleased.`
 - [x] **Step 7: Run everything locally, all green. Commit** `chore: license, changelog and CI`
-- [ ] **Step 8: Push the branch after the user agrees**, then watch the run with `gh run watch` and fix what fails until it is green.
+- [x] **Step 8: Push the branch after the user agrees**, then watch the run with `gh run watch` and fix what fails until it is green.
 
 ---
 
