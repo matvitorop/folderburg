@@ -8,12 +8,21 @@
   <body>
     <canvas id="scene"></canvas>
     <div id="status" role="status"></div>
-    <button id="glossary-button" type="button" aria-expanded="false" aria-controls="glossary">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 7.5h5M5.5 10.5h5" />
-      </svg>
-      Глосарій
-    </button>
+    <div id="tools">
+      <button id="home-button" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M10.8 5.2L9.2 9.2L5.2 10.8L6.8 6.8z" />
+        </svg>
+        До центру
+      </button>
+      <button id="glossary-button" type="button" aria-expanded="false" aria-controls="glossary">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 7.5h5M5.5 10.5h5" />
+        </svg>
+        Глосарій
+      </button>
+    </div>
     <section id="glossary" aria-labelledby="glossary-title" hidden>
       <header>
         <h2 id="glossary-title">Глосарій</h2>

@@ -7,7 +7,7 @@ const canvas = document.querySelector<HTMLCanvasElement>('#scene')
 const statusLine = document.querySelector<HTMLElement>('#status')
 if (!canvas || !statusLine) throw new Error('index.html has no #scene or #status')
 
-const scene = createCityScene(canvas)
+const scene = createCityScene(canvas, requestLook)
 if (new URLSearchParams(location.search).has('test')) window.cityScene = scene
 
 const infoPanel = createInfoPanel(document.body)
@@ -50,6 +50,10 @@ canvas.addEventListener('pointercancel', forgetCursor)
 canvas.addEventListener('wheel', requestLook, { passive: true })
 
 createGlossary(requestLook)
+document.querySelector('#home-button')?.addEventListener('click', () => scene.goHome())
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Home') scene.goHome()
+})
 
 let hasCity = false
 let status: ScanStatus | null = null

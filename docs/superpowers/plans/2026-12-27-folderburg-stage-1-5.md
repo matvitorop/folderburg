@@ -77,7 +77,7 @@ export function clampTarget(target: { x: number; z: number }, area: GroundArea):
 
 `config.camera`: `minDistance: 8`, `maxDistanceFactor: 1.5`, `minMaxDistance: 60`, `edgeMargin: 0.1`, `homeMs: 700`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 | Test | Assertion |
 |---|---|
@@ -86,10 +86,10 @@ export function clampTarget(target: { x: number; z: number }, area: GroundArea):
 | e2e `cannot get lost` | drag 40 times in one direction and zoom out fully: some building still has a `screenPointOf` inside the window |
 | e2e `goes home` | after that, `До центру` returns the first view: the same building is within 5 px of its first position |
 
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** The area is the city bounds plus `edgeMargin` of its size on each side. When the target is clamped, move the camera by the same offset, so the view stops at the edge instead of tilting. Button `До центру` with a compass icon next to `Глосарій`; the `Home` key does the same. The move takes `homeMs`, is canceled by any mouse input, and is instant when the system asks for reduced motion.
-- [ ] **Step 4: Run everything, all green.**
-- [ ] **Step 5: Commit** `feat: keep the camera over the city`
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** The area is the city bounds plus `edgeMargin` of its size on each side. When the target is clamped, move the camera by the same offset, so the view stops at the edge instead of tilting. Button `До центру` with a compass icon next to `Глосарій`; the `Home` key does the same. The move takes `homeMs`, is canceled by any mouse input, and is instant when the system asks for reduced motion.
+- [x] **Step 4: Run everything, all green.**
+- [x] **Step 5: Commit** `feat: keep the camera over the city`
 
 ---
 

@@ -17,6 +17,8 @@ body {
   position: fixed;
   top: 16px;
   left: 16px;
+  /* Leaves room for the buttons in the opposite corner. */
+  max-width: calc(100vw - 320px);
   padding: 8px 12px;
   border-radius: 6px;
   background: rgb(255 255 255 / 85%);
@@ -98,10 +100,15 @@ button svg {
   stroke-linejoin: round;
 }
 
-#glossary-button {
+#tools {
   position: fixed;
   top: 16px;
   right: 16px;
+  display: flex;
+  gap: 8px;
+}
+
+#tools button {
   display: flex;
   align-items: center;
   gap: 6px;

@@ -31,8 +31,13 @@ export const config = {
     startHeightInSides: 0.6,
     startBackInSides: 0.75,
     minDistance: 8,
-    /** The farthest distance, in longest sides of the map. */
-    maxDistanceInSides: 2
+    /** The farthest distance, in longest sides of the map, but never less than minMaxDistance. */
+    maxDistanceFactor: 1.5,
+    minMaxDistance: 60,
+    /** The camera may look this far beyond the city, as a share of its size. */
+    edgeMargin: 0.1,
+    /** How long the camera moves back to the first view. */
+    homeMs: 700
   }
 }
 
