@@ -12,6 +12,7 @@ function subscribe<T>(channel: string, callback: (data: T) => void): () => void 
 
 const cityApi: CityApi = {
   getState: () => ipcRenderer.invoke(channels.state),
+  rebuild: () => ipcRenderer.invoke(channels.rebuild),
   onSnapshot: (callback) => subscribe(channels.snapshot, callback),
   onStatus: (callback) => subscribe(channels.status, callback)
 }

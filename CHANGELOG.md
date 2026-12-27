@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Every place in the city is kept between launches: new, deleted and resized folders do not move the others.
+- The `Перебудувати місто` button gives the city a new character and new places after a confirmation. Your files do not change.
+
 ### Changed
 
 - Buildings stand along curved streets and are turned to face them, instead of a grid of rectangles. System folders and personal files stand on different banks. The first launch scans the drives again.

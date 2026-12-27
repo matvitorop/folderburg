@@ -1,22 +1,27 @@
+import { randomInt } from 'node:crypto'
 import { join } from 'node:path'
 import type { Worker } from 'node:worker_threads'
 import { app, BrowserWindow, ipcMain, Menu } from 'electron'
+import type { CityPlan } from '../core/buildCity'
 import { channels, type CityState } from '../shared/api'
-import type { City, CitySnapshot, ScanStatus, Volume } from '../shared/types'
+import type { City, CityDesign, CitySnapshot, ScanStatus, Volume } from '../shared/types'
 import { loadCity, saveCity } from './cityStore'
-import type { WorkerMessage } from './scan/worker'
+import { loadDesign, saveDesign } from './designStore'
+import type { WorkerInput, WorkerMessage } from './scan/worker'
 import createWorker from './scan/worker?nodeWorker'
 import { listVolumes } from './volumes'
 
-// Only for tests: a made-up disk and a temporary folder instead of userData.
+// Only for tests: a made-up disk, a temporary folder instead of userData and a fixed seed.
 const testRoot = process.env.DISK_CITY_ROOT
 const testData = process.env.DISK_CITY_DATA
+const testSeed = process.env.DISK_CITY_SEED
 // Before the single instance lock: the lock belongs to the userData folder.
 if (testData) app.setPath('userData', testData)
 
 let mainWindow: BrowserWindow | null = null
 let worker: Worker | null = null
 let snapshot: CitySnapshot | null = null
+let design: CityDesign | null = null
 let status: ScanStatus = { state: 'scanning', progress: null }
 
 function createWindow(): void {
@@ -52,6 +57,14 @@ function cityFile(): string {
   return join(app.getPath('userData'), 'city.json')
 }
 
+function designFile(): string {
+  return join(app.getPath('userData'), 'design.json')
+}
+
+function newSeed(): number {
+  return testSeed ? Number(testSeed) : randomInt(2 ** 31)
+}
+
 function setStatus(next: ScanStatus): void {
   status = next
   mainWindow?.webContents.send(channels.status, status)
@@ -63,37 +76,42 @@ async function volumesToScan(): Promise<Volume[]> {
 }
 
 /** Resolves with the city, or rejects if the background thread died before finishing. */
-function scanInBackground(volumes: Volume[]): Promise<City> {
+function scanInBackground(input: WorkerInput): Promise<{ city: City; design: CityDesign }> {
   return new Promise((resolve, reject) => {
-    const thread = createWorker({ workerData: volumes })
+    const thread = createWorker({ workerData: input })
     worker = thread
     thread.on('message', (message: WorkerMessage) => {
-      if (message.type === 'city') resolve(message.city)
+      if (message.type === 'city') resolve(message)
       else setStatus({ state: 'scanning', progress: message.progress })
     })
     thread.on('error', reject)
     thread.on('exit', () => {
-      worker = null
+      // A rebuild may have started the next one already.
+      if (worker === thread) worker = null
       reject(new Error('The scan stopped before it finished'))
     })
   })
 }
 
-async function refreshCity(): Promise<void> {
+async function refreshCity(plan: CityPlan): Promise<void> {
   try {
-    const city = await scanInBackground(await volumesToScan())
+    const built = await scanInBackground({ volumes: await volumesToScan(), plan })
+    const { city } = built
     // Nothing was found: the saved city is better than an empty one.
     if (city.buildings.length === 0) {
       setStatus({ state: 'failed' })
       return
     }
     snapshot = { version: 3, scannedAtMs: Date.now(), city }
+    design = built.design
   } catch (error) {
     console.error('Scan failed:', error)
     setStatus({ state: 'failed' })
     return
   }
   try {
+    // The design first: a city can be built from it again, but not the other way round.
+    await saveDesign(designFile(), design)
     await saveCity(cityFile(), snapshot)
   } catch (error) {
     // The new city can still be shown; the next launch will scan again.
@@ -103,16 +121,24 @@ async function refreshCity(): Promise<void> {
   setStatus({ state: 'done' })
 }
 
+async function rebuildCity(): Promise<void> {
+  if (status.state === 'scanning') return
+  setStatus({ state: 'scanning', progress: null })
+  const { style } = design?.land.site ?? snapshot?.city.site ?? {}
+  await refreshCity({ seed: newSeed(), previousStyle: style })
+}
+
 async function start(): Promise<void> {
   Menu.setApplicationMenu(null)
-  const loading = loadCity(cityFile())
+  const loading = Promise.all([loadCity(cityFile()), loadDesign(designFile())])
   ipcMain.handle(channels.state, async (): Promise<CityState> => {
     await loading
     return { snapshot, status }
   })
+  ipcMain.handle(channels.rebuild, rebuildCity)
   createWindow()
-  snapshot = await loading
-  await refreshCity()
+  ;[snapshot, design] = await loading
+  await refreshCity(design ? { design } : { seed: newSeed() })
 }
 
 if (app.requestSingleInstanceLock()) {

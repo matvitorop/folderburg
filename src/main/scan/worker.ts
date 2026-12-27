@@ -1,14 +1,23 @@
 import { parentPort, workerData } from 'node:worker_threads'
-import type { City, ScanProgress, Volume } from '../../shared/types'
+import type { CityPlan } from '../../core/buildCity'
+import type { City, CityDesign, ScanProgress, Volume } from '../../shared/types'
 import { scanAll } from './scanAll'
 
-export type WorkerMessage = { type: 'progress'; progress: ScanProgress } | { type: 'city'; city: City }
+export interface WorkerInput {
+  volumes: Volume[]
+  plan: CityPlan
+}
+
+export type WorkerMessage =
+  | { type: 'progress'; progress: ScanProgress }
+  | { type: 'city'; city: City; design: CityDesign }
 
 function send(message: WorkerMessage): void {
   parentPort?.postMessage(message)
 }
 
-const city = scanAll(workerData as Volume[], {
+const { volumes, plan } = workerData as WorkerInput
+const { city, design } = scanAll(volumes, plan, {
   onProgress: (progress) => send({ type: 'progress', progress })
 })
-send({ type: 'city', city })
+send({ type: 'city', city, design })

@@ -11,9 +11,13 @@ export async function loadCity(file: string): Promise<CitySnapshot | null> {
   }
 }
 
+export function saveCity(file: string, snapshot: CitySnapshot): Promise<void> {
+  return saveJson(file, snapshot)
+}
+
 /** Writes next to the old file and renames, so an interrupted save cannot damage it. */
-export async function saveCity(file: string, snapshot: CitySnapshot): Promise<void> {
+export async function saveJson(file: string, data: unknown): Promise<void> {
   const temporary = `${file}.tmp`
-  await writeFile(temporary, JSON.stringify(snapshot))
+  await writeFile(temporary, JSON.stringify(data))
   await rename(temporary, file)
 }

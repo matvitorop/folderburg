@@ -290,12 +290,12 @@ export function saveDesign(file: string, design: CityDesign): Promise<void> // t
 // CityApi: rebuild(): Promise<void>
 ```
 
-- [ ] **Step 1: Write failing tests.** Unit: round trip, missing, damaged, wrong version. e2e: lots are the same after a restart with new folders; same when `city.json` is deleted and `design.json` is kept; `Перебудувати місто` → confirm → another style and other lots, and they are kept after a restart; `Скасувати` changes nothing; the button is disabled while scanning.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** `design.json` next to `city.json`; save the design first. The seed is made in the main process (`crypto.randomInt`), a first scan and a rebuild get a new one. In tests `DISK_CITY_SEED` fixes it.
+- [x] **Step 1: Write failing tests.** Unit: round trip, missing, damaged, wrong version. e2e: lots are the same after a restart with new folders; same when `city.json` is deleted and `design.json` is kept; `Перебудувати місто` → confirm → another style and other lots, and they are kept after a restart; `Скасувати` changes nothing; the button is disabled while scanning.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** `design.json` next to `city.json`; save the design first. The seed is made in the main process (`crypto.randomInt`), a first scan and a rebuild get a new one. In tests `DISK_CITY_SEED` fixes it.
   Button `Перебудувати місто` next to `До центру`. Dialog: `Місто отримає новий характер, і всі райони змінять місця. Твої файли не зміняться.` with `Перебудувати` and `Скасувати`. The old city stays on screen until the new one is ready. The information panel is not changed.
-- [ ] **Step 4: Run everything, green.**
-- [ ] **Step 5: Commit** `feat: keep the design and rebuild on request`
+- [x] **Step 4: Run everything, green.**
+- [x] **Step 5: Commit** `feat: keep the design and rebuild on request`
 
 ---
 
