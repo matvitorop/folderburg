@@ -20,6 +20,7 @@ import type { Building, City, District } from '../shared/types'
 import { buildingColors, createBuildingView, type BuildingView } from './buildingView'
 import { clampTarget, distanceLimits, heightAbove, type GroundArea } from './cameraLimits'
 import { createGroundView, groundColors, type GroundView } from './groundView'
+import { createSceneryView, type SceneryView } from './sceneryView'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
 
@@ -95,6 +96,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
   let middle = new Vector3()
   let groundView: GroundView | null = null
   let buildingView: BuildingView | null = null
+  let sceneryView: SceneryView | null = null
   let districts: District[] = []
   /** The id of the highlighted district. */
   let outlined: string | null = null
@@ -194,7 +196,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
     render()
   }
 
-  function dispose(views: (GroundView | BuildingView | null)[]): void {
+  function dispose(views: (GroundView | BuildingView | SceneryView | null)[]): void {
     for (const view of views) {
       if (!view) continue
       scene.remove(view.object)
@@ -242,7 +244,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
 
   return {
     setCity(city) {
-      const old = [groundView, buildingView]
+      const old = [groundView, buildingView, sceneryView]
       for (const view of old) if (view) scene.remove(view.object)
       outlined = null
       const { minX, maxX, minZ, maxZ } = city.bounds
@@ -252,7 +254,8 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       const { maxTextureSize } = renderer.capabilities
       groundView = createGroundView(city, maxTextureSize, renderer.capabilities.getMaxAnisotropy())
       buildingView = createBuildingView(city.buildings, groundView.heightAt)
-      scene.add(groundView.object, buildingView.object)
+      sceneryView = createSceneryView(city, groundView.heightAt)
+      scene.add(groundView.object, buildingView.object, sceneryView.object)
 
       middle = new Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
       middle.y = surfaceAt(middle)
@@ -332,7 +335,7 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       stopGoingHome()
       resizeObserver.disconnect()
       controls.dispose()
-      dispose([groundView, buildingView])
+      dispose([groundView, buildingView, sceneryView])
       renderer.dispose()
     }
   }

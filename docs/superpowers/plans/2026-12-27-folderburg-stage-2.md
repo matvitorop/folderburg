@@ -312,10 +312,10 @@ export interface Scenery { trees: Tree[]; bridges: Bridge[]; piers: TurnedRect[]
 export function createScenery(city: City): Scenery // prototype: T, br, piers, boats
 ```
 
-- [ ] **Step 1: Write failing tests:** no tree stands in water, on a building or on the plaza; parks have at least three times more trees per area than blocks; three bridges reach dry land on both ends when the city has two banks, none when it has one; piers only in `port`; at most 12 000 trees; same city, same scenery; a new building in a park removes only the trees under it.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement.** Low-poly instances, colors from the prototype. Scenery is not picked by the cursor. A plain monument stands on the plaza.
-- [ ] **Step 4: Run everything, open the screenshots** for all three styles (use `DISK_CITY_SEED`).
-- [ ] **Step 5: Commit** `feat: trees, bridges and piers`
+- [x] **Step 1: Write failing tests:** no tree stands in water, on a building or on the plaza; parks have at least three times more trees per area than blocks; three bridges reach dry land on both ends when the city has two banks, none when it has one; piers only in `port`; at most 12 000 trees; same city, same scenery; a new building in a park removes only the trees under it.
+- [x] **Step 2: Run, see them fail. Step 3: Implement.** Low-poly instances, colors from the prototype. Scenery is not picked by the cursor. A plain monument stands on the plaza.
+- [x] **Step 4: Run everything, open the screenshots** for all three styles (use `DISK_CITY_SEED`).
+- [x] **Step 5: Commit** `feat: trees, bridges and piers`
 
 ---
 

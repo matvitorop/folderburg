@@ -32,6 +32,9 @@ const RIVER_MOUTH = 60
 /** Beside the city the river turns to the sea by at most this angle per step. */
 const RIVER_TURN = 0.05
 
+/** Where the bay of a port is, and how wide. */
+export const BAY = { x: 230, width: 260 } as const
+
 /** The character of a new city, never the same as the previous one. */
 export function styleFor(seed: number, previous?: CityStyle): CityStyle {
   const others = STYLES.filter((style) => style !== previous)
@@ -254,7 +257,7 @@ export function phasesOf(seed: number): number[] {
 /** z of the shore. */
 function shoreAt(x: number, phases: number[], bay: number): number {
   const waves = 7 * Math.sin(x / 70 + (phases[2] ?? 0)) + 4 * Math.sin(x / 27 + (phases[3] ?? 0))
-  return waves - bay * Math.exp(-(((x - 230) / 260) ** 2)) + bay * 0.3
+  return waves - bay * Math.exp(-(((x - BAY.x) / BAY.width) ** 2)) + bay * 0.3
 }
 
 /** The river gets wider near its mouth. */

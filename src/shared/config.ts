@@ -180,6 +180,43 @@ export const config = {
     /** Buildings go this deep into the ground, so that they do not hang over a slope. */
     foundation: 3
   },
+  scenery: {
+    /** Together they are the most trees that a city can have. */
+    maxCityTrees: 7500,
+    maxWoodTrees: 4500,
+    /** Trees per square unit before the buildings take their places. */
+    blockDensity: 1 / 150,
+    parkDensity: 1 / 38,
+    /** Radius of a crown: the smallest and the largest. */
+    cityTree: [1.6, 3],
+    woodTree: [2.6, 5.2],
+    /** The trunk is at least this share of the crown away from a wall. */
+    treeGap: 0.6,
+    /** The woods have at most one tree in a cell of this size. */
+    woodCell: 14,
+    /** The woods begin at the city and end this many times farther from its middle. */
+    woodReach: 1.9,
+    woodMargin: 60,
+    /** Free land between the woods and the water, and the woods and a street. */
+    woodRiverMargin: 7,
+    woodShoreMargin: 9,
+    woodStreetMargin: 3,
+    bridges: {
+      /** Where they are along the part of the river inside the city. */
+      places: [0.15, 0.5, 0.82],
+      /** In widths of the street between drives. */
+      width: 0.6,
+      /** How far a bridge goes onto the land. */
+      landing: 6,
+      /** The land of a drive is at the river if it is this close to the water. */
+      bankReach: 20,
+      /** The three bridges are spread over at least this many points of the river. */
+      minSpread: 6
+    },
+    piers: { count: 7, spacing: 58, width: 5, lengths: [44, 62], onLand: 2.5 },
+    /** Distances are from the shore. */
+    boats: { port: 16, others: 5, nearest: 25, farthest: 160 }
+  },
   fog: {
     /** Where the fog begins and where it hides everything, in longest sides of the map. */
     startInSides: 1,

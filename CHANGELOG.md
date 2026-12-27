@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Every place in the city is kept between launches: new, deleted and resized folders do not move the others.
 - The `Перебудувати місто` button gives the city a new character and new places after a confirmation. Your files do not change.
+- Trees in the blocks and parks, woods around the city, three bridges between the banks, a monument on the plaza, boats, and piers in a port.
 
 ### Changed
 
