@@ -1,0 +1,30 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #cfe3ee;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#status {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 85%);
+  color: #2b2f33;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+#status:empty {
+  display: none;
+}

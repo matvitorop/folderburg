@@ -39,10 +39,12 @@ function createWindow(): void {
   window.webContents.on('will-navigate', (event) => event.preventDefault())
 
   const devUrl = process.env.ELECTRON_RENDERER_URL
+  // Tests reach the scene through window.cityScene, which exists only with this flag.
+  const search = testRoot ? '?test=1' : ''
   if (!app.isPackaged && devUrl) {
-    void window.loadURL(devUrl)
+    void window.loadURL(new URL(search, devUrl).href)
   } else {
-    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'), { search })
   }
 }
 
