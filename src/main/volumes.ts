@@ -28,8 +28,12 @@ async function queryDisks(): Promise<string> {
   return stdout
 }
 
+const systemDrive = (): string => process.env.SystemDrive ?? 'C:'
+
 function toVolume(id: string, letter: string, name: string | null, kind: Volume['kind']): Volume {
-  return { id, root: `${letter}\\`, label: name ? `${name} (${letter})` : `Диск ${letter}`, kind }
+  const root = `${letter}\\`
+  const label = name ? `${name} (${letter})` : `Диск ${letter}`
+  return { id, root, label, kind, isSystem: root.startsWith(systemDrive()) }
 }
 
 export function parseVolumes(json: string): Volume[] {
@@ -53,6 +57,6 @@ export async function listVolumes(query: () => Promise<string> = queryDisks): Pr
   } catch {
     // The fallback is below.
   }
-  const letter = process.env.SystemDrive ?? 'C:'
+  const letter = systemDrive()
   return [toVolume(letter, letter, null, 'fixed')]
 }

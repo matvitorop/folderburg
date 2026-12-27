@@ -3,8 +3,8 @@ import { scanAll } from '../src/main/scan/scanAll'
 import type { FolderNode, ScanProgress, Volume } from '../src/shared/types'
 
 const volumes: Volume[] = [
-  { id: 'AAAA1111', root: 'C:\\', label: 'Диск C:', kind: 'fixed' },
-  { id: 'BBBB2222', root: 'D:\\', label: 'Диск D:', kind: 'fixed' }
+  { id: 'AAAA1111', root: 'C:\\', label: 'Диск C:', kind: 'fixed', isSystem: false },
+  { id: 'BBBB2222', root: 'D:\\', label: 'Диск D:', kind: 'fixed', isSystem: false }
 ]
 
 function diskWithOneFile(root: string, denied = false): FolderNode {

@@ -8,6 +8,18 @@ export const config = {
   minBuildingsPerVolume: 150,
   /** With more subfolders than this, the smallest are merged into one building. */
   maxChildren: 60,
+  /** Folders in the root of the system drive that stand on the system bank; case does not matter. */
+  systemFolders: [
+    'Windows',
+    'Program Files',
+    'Program Files (x86)',
+    'ProgramData',
+    '$Recycle.Bin',
+    'System Volume Information',
+    'Recovery',
+    'PerfLogs',
+    '$WinREAgent'
+  ],
   /** Gaps between neighbors by their level: 0 is between volumes. */
   streetWidths: [14, 7, 4, 2.5],
   /** The gap on all deeper levels. */

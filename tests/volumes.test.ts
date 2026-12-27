@@ -6,6 +6,7 @@ afterEach(() => {
 })
 
 test('reads an array and drops irrelevant disks', () => {
+  vi.stubEnv('SystemDrive', 'C:')
   const json = JSON.stringify([
     { DeviceID: 'C:', DriveType: 3, VolumeName: 'Система', VolumeSerialNumber: 'AAAA1111' },
     { DeviceID: 'D:', DriveType: 3, VolumeName: '', VolumeSerialNumber: 'BBBB2222' },
@@ -14,9 +15,9 @@ test('reads an array and drops irrelevant disks', () => {
     { DeviceID: 'Z:', DriveType: 4, VolumeName: 'NAS', VolumeSerialNumber: 'DDDD4444' }
   ])
   expect(parseVolumes(json)).toEqual([
-    { id: 'AAAA1111', root: 'C:\\', label: 'Система (C:)', kind: 'fixed' },
-    { id: 'BBBB2222', root: 'D:\\', label: 'Диск D:', kind: 'fixed' },
-    { id: 'CCCC3333', root: 'E:\\', label: 'USB (E:)', kind: 'removable' }
+    { id: 'AAAA1111', root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true },
+    { id: 'BBBB2222', root: 'D:\\', label: 'Диск D:', kind: 'fixed', isSystem: false },
+    { id: 'CCCC3333', root: 'E:\\', label: 'USB (E:)', kind: 'removable', isSystem: false }
   ])
 })
 
@@ -32,11 +33,11 @@ test('returns an empty list for an empty response', () => {
 test('falls back to the system disk when the query fails', async () => {
   vi.stubEnv('SystemDrive', 'S:')
   const volumes = await listVolumes(() => Promise.reject(new Error('no powershell')))
-  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed' }])
+  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true }])
 })
 
 test('falls back to the system disk when the list is empty', async () => {
   vi.stubEnv('SystemDrive', 'S:')
   const volumes = await listVolumes(() => Promise.resolve(''))
-  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed' }])
+  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true }])
 })

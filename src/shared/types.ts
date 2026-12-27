@@ -30,6 +30,8 @@ export interface Volume {
   root: string
   label: string
   kind: 'fixed' | 'removable'
+  /** Windows runs from this drive. */
+  isSystem: boolean
 }
 
 /** What the info window shows about any place in the city. */
@@ -54,6 +56,15 @@ export type Plot =
 export interface ScannedVolume {
   volume: Volume
   tree: FolderNode
+}
+
+/** The side of the river. */
+export type Bank = 'system' | 'user'
+
+/** A whole drive, or the part of the system drive that stands on one bank. */
+export interface ScannedPart {
+  bank: Bank
+  scanned: ScannedVolume
 }
 
 /** A rectangle on the ground; x and z are the corner with the smallest coordinates. */

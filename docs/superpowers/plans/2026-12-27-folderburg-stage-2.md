@@ -72,7 +72,7 @@ export interface ScannedPart { bank: Bank; scanned: ScannedVolume }
 export function partitionVolume(scanned: ScannedVolume, config: Config): ScannedPart[]
 ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 | Test | Assertion |
 |---|---|
@@ -84,10 +84,10 @@ export function partitionVolume(scanned: ScannedVolume, config: Config): Scanned
 | `does not change the input` | the input tree is deep-equal before and after |
 | `names the parts` | labels `Система (C:): система` and `Система (C:): твої файли`; volume ids end with `\|system` and `\|user` |
 
-- [ ] **Step 2: Run `npm test`, see them fail.**
-- [ ] **Step 3: Implement.** The folder list is `config.systemFolders`. An empty part is not returned.
-- [ ] **Step 4: Run `npm run typecheck` and `npm test`, both green.**
-- [ ] **Step 5: Commit** `feat: split the system drive into two banks`
+- [x] **Step 2: Run `npm test`, see them fail.**
+- [x] **Step 3: Implement.** The folder list is `config.systemFolders`. An empty part is not returned.
+- [x] **Step 4: Run `npm run typecheck` and `npm test`, both green.**
+- [x] **Step 5: Commit** `feat: split the system drive into two banks`
 
 ---
 

@@ -58,7 +58,7 @@ function setStatus(next: ScanStatus): void {
 }
 
 async function volumesToScan(): Promise<Volume[]> {
-  if (testRoot) return [{ id: 'TEST', root: testRoot, label: 'Тестовий диск', kind: 'fixed' }]
+  if (testRoot) return [{ id: 'TEST', root: testRoot, label: 'Тестовий диск', kind: 'fixed', isSystem: false }]
   return (await listVolumes()).filter((volume) => volume.kind === 'fixed')
 }
 

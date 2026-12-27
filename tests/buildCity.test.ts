@@ -64,7 +64,7 @@ function makeTree(count: number, root = 'C:\\', chainShare = 0.5): FolderNode {
 function disk(id: string, letter: string, folders: number, chainShare?: number): ScannedVolume {
   const root = `${letter}:\\`
   return {
-    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed' },
+    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed', isSystem: false },
     tree: makeTree(folders, root, chainShare)
   }
 }
