@@ -1,5 +1,7 @@
+import { termFor } from '../shared/terms'
 import type { Place } from './cityScene'
 import { formatBytes, formatDate } from './format'
+import { termLabel } from './glossary'
 
 export interface InfoPanel {
   /** x and y are the cursor position in the window. */
@@ -44,7 +46,6 @@ function contentOf(place: Place): HTMLElement[] {
   const { info } = place.type === 'building' ? place.building : place.district
   const now = Date.now()
   const rows: [string, string][] = [
-    ['Тип', typeOf(place)],
     ['Шлях', info.path],
     ['Розмір', formatBytes(info.size)],
     ['Файлів', info.fileCount.toLocaleString('uk-UA')],
@@ -52,31 +53,16 @@ function contentOf(place: Place): HTMLElement[] {
     ['Змінено', formatDate(info.modifiedMs, now)]
   ]
 
+  const type = document.createElement('dd')
+  type.append(...termLabel(termFor(place)))
   const list = document.createElement('dl')
+  list.append(textElement('dt', 'Тип'), type)
   for (const [label, value] of rows) list.append(textElement('dt', label), textElement('dd', value))
-  const content = [textElement('h2', info.name), list]
-  if (info.denied) content.push(textElement('p', 'Немає доступу'))
-  return content
-}
-
-function typeOf(place: Place): string {
-  if (place.type === 'district') {
-    const { level } = place.district
-    return level === 0 ? 'Диск' : level === 1 ? 'Район' : 'Квартал'
-  }
-  switch (place.building.kind) {
-    case 'folder':
-      return 'Будинок'
-    case 'tower':
-      return 'Вежа: один великий файл'
-    case 'loose':
-    case 'merged':
-      return 'Спільний будинок'
-  }
+  return [textElement('h2', info.name), list]
 }
 
 /** Folder names may contain markup, so they are only ever set as text. */
-function textElement(tag: 'h2' | 'dt' | 'dd' | 'p', text: string): HTMLElement {
+function textElement(tag: 'h2' | 'dt' | 'dd', text: string): HTMLElement {
   const element = document.createElement(tag)
   element.textContent = text
   return element

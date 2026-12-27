@@ -1,5 +1,6 @@
 import type { CitySnapshot, ScanStatus } from '../shared/types'
 import { createCityScene } from './cityScene'
+import { createGlossary } from './glossary'
 import { createInfoPanel } from './infoPanel'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')
@@ -16,7 +17,9 @@ let lookFrame = 0
 
 function lookUnderCursor(): void {
   lookFrame = 0
-  const place = cursor && scene.pick(cursor.x, cursor.y)
+  // The glossary may have opened from the keyboard over a cursor that stands still.
+  const overCity = cursor && document.elementFromPoint(cursor.x, cursor.y) === canvas
+  const place = cursor && overCity ? scene.pick(cursor.x, cursor.y) : null
   scene.highlight(place)
   if (cursor && place) infoPanel.show(place, cursor.x, cursor.y)
   else infoPanel.hide()
@@ -45,6 +48,8 @@ canvas.addEventListener('pointerleave', forgetCursor)
 canvas.addEventListener('pointercancel', forgetCursor)
 // Zooming moves the city under a cursor that stands still.
 canvas.addEventListener('wheel', requestLook, { passive: true })
+
+createGlossary(requestLook)
 
 let hasCity = false
 let status: ScanStatus | null = null

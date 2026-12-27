@@ -54,11 +54,11 @@ export function termFor(place: Place): Term
 
 `termFor`: denied building → `locked`; otherwise by building kind (`folder`, `tower`, `loose`, `merged`) or district level (0, 1, 2 and deeper).
 
-- [ ] **Step 1: Write failing tests.** Unit: each building kind, each level and a denied folder give the expected term; ids are unique. e2e: hovering a folder shows `Будинок · папка`; the button `Глосарій` opens a panel with all nine names; `Escape`, the close button and a second click close it; while it is open, moving over it does not show `#info`.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** The type row in the info panel becomes `<name> · <real>`, with `real` in a lighter color. The separate `Немає доступу` line is no longer needed. The glossary button is a note icon with the label `Глосарій` in the top right corner; the panel is on the right, scrolls on low windows, and keeps focus order right for the keyboard. Each entry has a small color sample taken from the scene colors.
-- [ ] **Step 4: Run `npm run typecheck`, `npm test`, `npm run e2e`, all green.**
-- [ ] **Step 5: Commit** `feat: city words and a glossary`
+- [x] **Step 1: Write failing tests.** Unit: each building kind, each level and a denied folder give the expected term; ids are unique. e2e: hovering a folder shows `Будинок · папка`; the button `Глосарій` opens a panel with all nine names; `Escape`, the close button and a second click close it; while it is open, moving over it does not show `#info`.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** The type row in the info panel becomes `<name> · <real>`, with `real` in a lighter color. The separate `Немає доступу` line is no longer needed. The glossary button is a note icon with the label `Глосарій` in the top right corner; the panel is on the right, scrolls on low windows, and keeps focus order right for the keyboard. Each entry has a small color sample taken from the scene colors.
+- [x] **Step 4: Run `npm run typecheck`, `npm test`, `npm run e2e`, all green.**
+- [x] **Step 5: Commit** `feat: city words and a glossary`
 
 ---
 

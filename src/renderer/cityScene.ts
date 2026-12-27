@@ -19,6 +19,7 @@ import {
 } from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { config } from '../shared/config'
+import type { TermId } from '../shared/terms'
 import type { Building, City, District, Rect } from '../shared/types'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
@@ -58,6 +59,19 @@ const BUILDINGS = ['#d8cfc0', '#c9b8a2', '#bfc4c6', '#a9b2b8']
 const TOWER = '#6f7f8f'
 const DENIED = '#5a5a5a'
 const HIGHLIGHT = '#e0a030'
+
+/** The colors in which the scene draws each kind of place; an ordinary building has one of several. */
+export const termColors: Record<TermId, readonly string[]> = {
+  city: [GROUND],
+  okruh: [PLATES[0]!],
+  district: [PLATES[1]!],
+  quarter: [PLATES[2]!],
+  building: BUILDINGS,
+  skyscraper: [TOWER],
+  dormitory: BUILDINGS,
+  suburb: BUILDINGS,
+  locked: [DENIED]
+}
 
 const FIELD_OF_VIEW = 45
 /** The ground continues a little beyond the city. */

@@ -41,7 +41,7 @@ test('shows information about the place under the cursor and hides it over the s
   await hoverFolder()
   await expect(info).toBeVisible()
   await expect(info.getByText(folderName, { exact: true })).toBeVisible()
-  for (const text of ['Будинок', 'Розмір', '1,5 КБ', 'Файлів', 'Створено', 'Змінено']) {
+  for (const text of ['Будинок · папка', 'Розмір', '1,5 КБ', 'Файлів', 'Створено', 'Змінено']) {
     await expect(info).toContainText(text)
   }
 
@@ -129,20 +129,19 @@ test('names every type of place', async () => {
 
   const info = page.locator('#info')
   const types = {
-    volume: 'Диск',
-    area: 'Район',
-    block: 'Квартал',
-    folder: 'Будинок',
-    tower: 'Вежа: один великий файл',
-    loose: 'Спільний будинок',
-    merged: 'Спільний будинок',
-    denied: 'Будинок'
+    volume: 'Округ · диск',
+    area: 'Район · велика папка',
+    block: 'Квартал · папка в папці',
+    folder: 'Будинок · папка',
+    tower: 'Хмарочос · великий файл',
+    loose: 'Гуртожиток · файли без папки',
+    merged: 'Приватний сектор · багато малих папок',
+    denied: 'Зачинений будинок · немає доступу'
   }
   for (const [id, type] of Object.entries(types)) {
     await hover(id)
     await expect(info.getByText(id, { exact: true })).toBeVisible()
     await expect(info.getByText(type, { exact: true })).toBeVisible()
-    await expect(info.getByText('Немає доступу')).toHaveCount(id === 'denied' ? 1 : 0)
   }
   // Taken here because the path is made up; the other tests show a real temporary folder.
   await page.screenshot({ path: 'test-results/hover.png' })
