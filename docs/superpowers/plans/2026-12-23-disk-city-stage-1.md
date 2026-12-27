@@ -379,7 +379,7 @@ export function buildCity(scanned: ScannedVolume[], config: Config): City
 
 - `config`: `streetWidths: [12, 6, 3]` (далі 1), `minBuildingSide: 1`, `maxBuildingSide: 24`.
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 Допоміжна функція `makeTree(count: number): FolderNode` будує вигадане вкладене дерево з генератором випадкових чисел і сталим зерном.
 
@@ -392,9 +392,9 @@ export function buildCity(scanned: ScannedVolume[], config: Config): City
 | `порожній комп’ютер` | `buildCity([], config)` і один диск без файлів і папок → `{ side: 0, districts: [], buildings: [] }` |
 | `однаковий результат` | два виклики дають однаковий JSON |
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `buildCity` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `buildCity` не знайдено.
 
-- [ ] **Step 3: Реалізувати**
+- [x] **Step 3: Реалізувати**
 
 - `heightFor = 1 + 2 * log2(1 + bytes / MiB)`; `footprintWeight = 1 + log2(1 + bytes / MiB) / 4`.
 - `layoutCity`: `treemap` з `d3-hierarchy`, вага листка `footprintWeight(info.size)`, `paddingOuter` і `paddingInner` з `streetWidths[level]`. Початкова сторона `sqrt(сума ваг) * 4`. Поки найменша сторона будинку менша за `minBuildingSide`, сторона карти множиться на 1.25 (не більш як 40 разів). Перевірено: 3000 листків потребують 10–12 повторів і менш як 25 мс.
@@ -402,9 +402,9 @@ export function buildCity(scanned: ScannedVolume[], config: Config): City
 - Ділянка, більша за `maxBuildingSide`, отримує будинок цього розміру по центру.
 - `buildCity`: `allocateQuotas` за розмірами дисків, `splitVolume` для кожного, потім `layoutCity`.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run typecheck`. Expected: 27 passed, без помилок типів.
+- [x] **Step 4: Перевірити.** Run: `npm test; npm run typecheck`. Expected: 29 passed, без помилок типів.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: lay out the city"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: lay out the city"`
 
 ---
 

@@ -7,7 +7,13 @@ export const config = {
   /** Keeps a small volume visible next to a large one. */
   minBuildingsPerVolume: 150,
   /** With more subfolders than this, the smallest are merged into one building. */
-  maxChildren: 60
+  maxChildren: 60,
+  /** Gaps between plots by district level; deeper levels get 1. */
+  streetWidths: [12, 6, 3],
+  /** The map grows until every building is at least this wide. */
+  minBuildingSide: 1,
+  /** On a larger plot the building stands in the center. */
+  maxBuildingSide: 24
 }
 
 export type Config = typeof config

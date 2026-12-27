@@ -55,3 +55,34 @@ export interface ScannedVolume {
   volume: Volume
   tree: FolderNode
 }
+
+/** A rectangle on the ground; x and z are the corner with the smallest coordinates. */
+export interface Rect {
+  x: number
+  z: number
+  width: number
+  depth: number
+}
+
+export interface District {
+  id: string
+  /** 0 is a volume. */
+  level: number
+  rect: Rect
+  info: PlaceInfo
+}
+
+export interface Building {
+  id: string
+  kind: BuildingKind
+  rect: Rect
+  height: number
+  info: PlaceInfo
+}
+
+export interface City {
+  /** The map is a square with this side. */
+  side: number
+  districts: District[]
+  buildings: Building[]
+}
