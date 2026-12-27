@@ -1,4 +1,4 @@
-# Disk City
+# Folderburg
 A local Windows app that shows the computer's folders as a 3D city.
 Spec: docs/superpowers/specs/2026-12-22-disk-city-design.md
 
@@ -8,6 +8,7 @@ Spec: docs/superpowers/specs/2026-12-22-disk-city-design.md
 - Thresholds live only in src/shared/config.ts.
 - The window is isolated: contextIsolation, sandbox, no nodeIntegration.
 - Only made-up paths in tests and screenshots.
+- Places are stable: nothing in a saved design moves except on an explicit rebuild.
 
 ## Language
 - Code, comments, test names, docs and commits are in English.

@@ -1,3 +1,5 @@
+import type { Box, Point, Polygon, TurnedRect } from '../core/geometry'
+
 export interface BigFile {
   name: string
   size: number
@@ -30,6 +32,8 @@ export interface Volume {
   root: string
   label: string
   kind: 'fixed' | 'removable'
+  /** Windows runs from this drive. */
+  isSystem: boolean
 }
 
 /** What the info window shows about any place in the city. */
@@ -56,42 +60,103 @@ export interface ScannedVolume {
   tree: FolderNode
 }
 
-/** A rectangle on the ground; x and z are the corner with the smallest coordinates. */
-export interface Rect {
-  x: number
-  z: number
-  width: number
-  depth: number
+/** The side of the river. */
+export type Bank = 'system' | 'user'
+
+/** A whole drive, or the part of the system drive that stands on one bank. */
+export interface ScannedPart {
+  bank: Bank
+  scanned: ScannedVolume
+}
+
+/** The character of a city: an old town, a port, or straight avenues. */
+export type CityStyle = 'old' | 'port' | 'avenues'
+
+/** Nature and the center. +z is towards the sea. */
+export interface Site {
+  seed: number
+  style: CityStyle
+  /** The center line, from the hills to the sea. */
+  river: Point[]
+  riverHalfWidth: number
+  center: Point
+  plazaRadius: number
+}
+
+export interface LandDistrict {
+  id: string
+  parentId: string | null
+  /** 0 is a volume. */
+  level: number
+  outline: Polygon
+}
+
+/** suburb: spare land outside the city for folders that appear later. */
+export type BlockKind = 'block' | 'park' | 'suburb'
+
+/** Land between streets. */
+export interface LandBlock {
+  id: string
+  /** null for suburbs. */
+  districtId: string | null
+  bank: Bank
+  kind: BlockKind
+  outline: Polygon
+}
+
+export interface Land {
+  site: Site
+  districts: LandDistrict[]
+  blocks: LandBlock[]
+  /** Building id → its first block. A building whose block got no land is missing. */
+  seats: Record<string, string>
+}
+
+/** The place of one building. */
+export interface Lot extends TurnedRect {
+  /** null: open land outside the blocks. */
+  blockId: string | null
+}
+
+/** Everything that must not change between launches until the user rebuilds the city. */
+export interface CityDesign {
+  version: 1
+  land: Land
+  /** Building id → its lot. Lots of drives that are not connected stay reserved. */
+  lots: Record<string, Lot>
 }
 
 export interface District {
   id: string
   /** 0 is a volume. */
   level: number
-  rect: Rect
+  outline: Polygon
   info: PlaceInfo
 }
 
 export interface Building {
   id: string
   kind: BuildingKind
-  rect: Rect
+  lot: TurnedRect
   height: number
   info: PlaceInfo
 }
 
 export interface City {
-  /** The size of the map; its corner is at (0, 0). */
-  width: number
-  depth: number
+  site: Site
+  /** Around all districts and buildings. */
+  bounds: Box
+  /** Only those with something inside. */
   districts: District[]
   buildings: Building[]
+  /** Suburbs only when something stands there. */
+  blocks: { kind: BlockKind; outline: Polygon }[]
 }
 
 /** What is saved between launches. */
 export interface CitySnapshot {
-  /** 1 was the old, sparse layout. */
-  version: 2
+  /** 1 and 2 were cities of rectangles. */
+  version: 3
   scannedAtMs: number
   city: City
 }

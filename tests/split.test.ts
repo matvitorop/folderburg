@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { allocateQuotas, isAtomic, splitVolume } from '../src/core/split'
 import { config } from '../src/shared/config'
-import type { BigFile, FolderNode, Plot, ScannedVolume } from '../src/shared/types'
+import type { BigFile, CityDesign, FolderNode, Lot, Plot, ScannedVolume } from '../src/shared/types'
 
 type Building = Extract<Plot, { type: 'building' }>
 type MakeFolder = (parentPath: string) => FolderNode
@@ -42,7 +42,7 @@ function folder(name: string, options: FolderOptions = {}): MakeFolder {
 
 function disk(options: FolderOptions, root = 'C:\\'): ScannedVolume {
   return {
-    volume: { id: 'AAAA1111', root, label: `Диск ${root.slice(0, 2)}`, kind: 'fixed' },
+    volume: { id: 'AAAA1111', root, label: `Диск ${root.slice(0, 2)}`, kind: 'fixed', isSystem: false },
     tree: makeNode(root, root, options)
   }
 }
@@ -198,4 +198,76 @@ test('gives the same result every time', () => {
   const first = JSON.stringify(splitVolume(wideDisk(), 300, config))
 
   expect(JSON.stringify(splitVolume(wideDisk(), 300, config))).toBe(first)
+})
+
+/** A saved design with the given districts and buildings of the made-up disk. */
+function designWith(districts: string[], buildings: string[]): CityDesign {
+  const idOf = (path: string): string => `AAAA1111|${path}`
+  const lot: Lot = { x: 0, z: 0, width: 3, depth: 3, turn: 0, blockId: null }
+  return {
+    version: 1,
+    land: {
+      site: { seed: 1, style: 'old', river: [], riverHalfWidth: 15, center: { x: 0, z: 0 }, plazaRadius: 15 },
+      districts: districts.map((path) => ({ id: idOf(path), parentId: null, level: 1, outline: [] })),
+      blocks: [],
+      seats: {}
+    },
+    lots: Object.fromEntries(buildings.map((path) => [idOf(path), lot]))
+  }
+}
+
+test('a saved district stays a district while it has content', () => {
+  const saved = designWith(['C:\\', 'C:\\docs'], ['C:\\docs\\a', 'C:\\big'])
+  const big = folder('big', { children: twoChildren(1000) })
+
+  const full = splitVolume(disk({ children: [folder('docs', { children: twoChildren(2) }), big] }), 1, config, saved)
+  expect(typeAt(full, 'C:\\docs')).toBe('district')
+
+  const empty = splitVolume(disk({ children: [folder('docs'), big] }), 1, config, saved)
+  expect(typeAt(empty, 'C:\\docs')).toBe('building')
+})
+
+test('a saved building stays a building, however big it grows', () => {
+  const saved = designWith(['C:\\'], ['C:\\docs'])
+  const city = splitVolume(disk({ children: [folder('docs', { children: twoChildren(1e12) })] }), 3000, config, saved)
+
+  expect(typeAt(city, 'C:\\docs')).toBe('building')
+})
+
+test('a district that got no land is remembered by its buildings', () => {
+  const saved = designWith(['C:\\'], ['C:\\a\\b\\c', 'C:\\d|loose'])
+  const children = [
+    folder('a', { children: [folder('b', { children: [folder('c', { ownSize: 5 })] })] }),
+    folder('d', { ownSize: 5, children: twoChildren(10) })
+  ]
+  const city = splitVolume(disk({ children }), 1, config, saved)
+
+  expect(typeAt(city, 'C:\\a\\b')).toBe('district')
+  expect(typeAt(city, 'C:\\a\\b\\c')).toBe('building')
+  expect(typeAt(city, 'C:\\d')).toBe('district')
+})
+
+test('a new folder is one building until a rebuild', () => {
+  const saved = designWith(['C:\\'], ['C:\\docs'])
+  const children = [folder('docs', { ownSize: 1 }), folder('new', { children: twoChildren(1e12) })]
+
+  expect(typeAt(splitVolume(disk({ children }), 3000, config, saved), 'C:\\new')).toBe('building')
+  expect(typeAt(splitVolume(disk({ children }), 3000, config), 'C:\\new')).toBe('district')
+})
+
+test('saved folders stay separate when there are too many', () => {
+  // The saved ones are the smallest, so without the design they would be merged.
+  const saved = designWith(['C:\\', 'C:\\f1'], ['C:\\f2', 'C:\\f3'])
+  const children = range(70).map((i) =>
+    i === 0 ? folder('f1', { children: twoChildren(2) }) : folder(`f${i + 1}`, { ownSize: i + 1 })
+  )
+  const buildings = buildingsOf(splitVolume(disk({ children }), 3000, config, saved))
+
+  expect(buildings.filter((b) => b.kind === 'folder').map((b) => b.info.path).sort()).toEqual([
+    'C:\\f1\\a',
+    'C:\\f1\\b',
+    'C:\\f2',
+    'C:\\f3'
+  ])
+  expect(buildings.filter((b) => b.kind === 'merged').map((b) => b.info.fileCount)).toEqual([67])
 })

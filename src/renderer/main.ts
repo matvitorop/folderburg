@@ -5,7 +5,10 @@ import { createInfoPanel } from './infoPanel'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')
 const statusLine = document.querySelector<HTMLElement>('#status')
+const rebuildButton = document.querySelector<HTMLButtonElement>('#rebuild-button')
+const rebuildDialog = document.querySelector<HTMLDialogElement>('#rebuild-dialog')
 if (!canvas || !statusLine) throw new Error('index.html has no #scene or #status')
+if (!rebuildButton || !rebuildDialog) throw new Error('index.html has no #rebuild-button or #rebuild-dialog')
 
 const scene = createCityScene(canvas, requestLook)
 if (new URLSearchParams(location.search).has('test')) window.cityScene = scene
@@ -55,7 +58,19 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Home') scene.goHome()
 })
 
+rebuildButton.addEventListener('click', () => {
+  rebuildDialog.showModal()
+  // Opened from the keyboard, the dialog may cover the place under the cursor.
+  requestLook()
+})
+rebuildDialog.addEventListener('close', requestLook)
+// The keys of the city and the glossary do not work behind the dialog.
+rebuildDialog.addEventListener('keydown', (event) => event.stopPropagation())
+document.querySelector('#rebuild-confirm')?.addEventListener('click', () => void window.cityApi.rebuild())
+
 let hasCity = false
+/** The seed and the style of the city on the screen. */
+let shownDesign = ''
 let status: ScanStatus | null = null
 
 function statusText(): string {
@@ -78,11 +93,16 @@ function statusText(): string {
 function showStatus(next: ScanStatus | null): void {
   status = next
   statusLine!.textContent = statusText()
+  rebuildButton!.disabled = !hasCity || status?.state === 'scanning'
 }
 
 function showCity({ city }: CitySnapshot): void {
   if (city.buildings.length === 0) return
   scene.setCity(city)
+  const design = `${city.site.seed} ${city.site.style}`
+  // The places the user was looking at are gone.
+  if (hasCity && design !== shownDesign) scene.goHome()
+  shownDesign = design
   // Another place may now be under a cursor that stands still.
   if (cursor) requestLook()
   hasCity = true

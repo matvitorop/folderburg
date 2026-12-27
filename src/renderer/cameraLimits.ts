@@ -13,6 +13,11 @@ export function distanceLimits(citySize: number, { camera }: Config): { min: num
   return { min: camera.minDistance, max: Math.max(camera.minMaxDistance, citySize * camera.maxDistanceFactor) }
 }
 
+/** Lifts a camera that is too close to the ground or under it. */
+export function heightAbove(height: number, ground: number, { camera }: Config): number {
+  return Math.max(height, ground + camera.minAboveGround)
+}
+
 /** The nearest point of the area. */
 export function clampTarget(target: { x: number; z: number }, area: GroundArea): { x: number; z: number } {
   return {

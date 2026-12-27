@@ -89,26 +89,33 @@ test('names every type of place', async () => {
     modifiedMs: 0,
     denied
   })
+  // The sea begins near z = 0, so the city stands north of it.
+  const north = -150
   const district = (id: string, level: number, corner: number, side: number): District => ({
     id,
     level,
-    rect: { x: corner, z: corner, width: side, depth: side },
+    outline: [
+      { x: corner, z: north + corner },
+      { x: corner + side, z: north + corner },
+      { x: corner + side, z: north + corner + side },
+      { x: corner, z: north + corner + side }
+    ],
     info: infoOf(id)
   })
   const building = (id: string, kind: BuildingKind, x: number, z: number, denied = false): Building => ({
     id,
     kind,
-    rect: { x, z, width: 6, depth: 6 },
+    lot: { x: x + 3, z: north + z + 3, width: 6, depth: 6, turn: 0 },
     height: 3,
     info: infoOf(id, denied)
   })
   // The middle of every district is left empty, so that the cursor can reach it.
   const snapshot: CitySnapshot = {
-    version: 2,
+    version: 3,
     scannedAtMs: 0,
     city: {
-      width: 100,
-      depth: 100,
+      site: { seed: 1, style: 'old', river: [], riverHalfWidth: 15, center: { x: 50, z: north + 50 }, plazaRadius: 5 },
+      bounds: { minX: 0, maxX: 100, minZ: north, maxZ: north + 100 },
       districts: [district('volume', 0, 0, 100), district('area', 1, 5, 40), district('block', 2, 8, 10)],
       buildings: [
         building('folder', 'folder', 60, 60),
@@ -116,7 +123,8 @@ test('names every type of place', async () => {
         building('loose', 'loose', 60, 80),
         building('merged', 'merged', 75, 80),
         building('denied', 'folder', 60, 20, true)
-      ]
+      ],
+      blocks: []
     }
   }
   await app.evaluate(

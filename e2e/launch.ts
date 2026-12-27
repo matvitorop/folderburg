@@ -30,11 +30,18 @@ export function createSandbox(): Sandbox {
   }
 }
 
-/** Always starts the app on a made-up disk, so tests never touch the real ones. */
-export async function launchApp(root: string, data: string): Promise<ElectronApplication> {
-  const env = Object.entries({ ...process.env, DISK_CITY_ROOT: root, DISK_CITY_DATA: data }).filter(
-    (entry): entry is [string, string] => entry[1] !== undefined
-  )
+/**
+ * Always starts the app on a made-up disk, so tests never touch the real ones.
+ * A new city gets the given seed, so that every run of a test sees the same one.
+ */
+export async function launchApp(root: string, data: string, seed = 1): Promise<ElectronApplication> {
+  const variables = {
+    ...process.env,
+    DISK_CITY_ROOT: root,
+    DISK_CITY_DATA: data,
+    DISK_CITY_SEED: String(seed)
+  }
+  const env = Object.entries(variables).filter((entry): entry is [string, string] => entry[1] !== undefined)
   const electronApp = await _electron.launch({ args: ['.'], env: Object.fromEntries(env) })
   // The real cursor may be over the window and would change what is under it.
   // Playwright sends its own mouse events directly to the page, so they still work.

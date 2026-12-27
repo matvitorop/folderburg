@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+The shape of a city: streets, a river, the sea and hills. The first launch of this version scans the drives and builds a new city.
+
+### Added
+
+- Every place in the city is kept between launches: new, deleted and resized folders do not move the others.
+- The `Перебудувати місто` button gives the city a new character and new places after a confirmation. Your files do not change.
+- Trees in the blocks and parks, woods around the city, three bridges between the banks, a monument on the plaza, boats, and piers in a port.
+
+### Changed
+
+- Buildings stand along curved streets and are turned to face them, instead of a grid of rectangles. System folders and personal files stand on different banks.
+- The city has real ground: a river, the sea with a sandy shore, low hills under the streets and high ones around the city, painted streets, lawns, parks and a plaza, and fog in the distance. A district under the cursor gets an outline on the ground.
+- The camera follows the ground and never goes under it.
+
 ## [0.1.0] - 2026-12-27
 
 The first public version: the whole computer as one 3D city of plain blocks.

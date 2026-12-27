@@ -16,6 +16,12 @@
         </svg>
         До центру
       </button>
+      <button id="rebuild-button" type="button" aria-haspopup="dialog" disabled>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.7M13.5 2v3.7H9.8" />
+        </svg>
+        Перебудувати місто
+      </button>
       <button id="glossary-button" type="button" aria-expanded="false" aria-controls="glossary">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 7.5h5M5.5 10.5h5" />
@@ -32,6 +38,15 @@
       </header>
       <dl id="glossary-terms"></dl>
     </section>
+    <dialog id="rebuild-dialog" aria-label="Перебудувати місто" aria-describedby="rebuild-text">
+      <p id="rebuild-text">
+        Місто отримає новий характер, і всі райони змінять місця. Твої файли не зміняться.
+      </p>
+      <form method="dialog">
+        <button id="rebuild-confirm">Перебудувати</button>
+        <button autofocus>Скасувати</button>
+      </form>
+    </dialog>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
