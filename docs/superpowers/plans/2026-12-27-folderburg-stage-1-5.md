@@ -97,15 +97,15 @@ export function clampTarget(target: { x: number; z: number }, area: GroundArea):
 
 **Files:** Create `LICENSE`, `CHANGELOG.md`, `.github/workflows/ci.yml`. Modify `package.json`, `package-lock.json`, `README.md`, `CLAUDE.md`, `playwright.config.ts` if needed.
 
-- [ ] **Step 1: Check for personal data.** Search all tracked files **and the whole history** for real user paths and for author emails. Show what you find and **stop if there is anything**; do not rewrite history on your own.
-- [ ] **Step 2: License and names.** MIT license; **ask the user which name to put in it.** `package.json`: `name: "folderburg"`, `version: "0.1.0"`, `license: "MIT"`, `description: "Your computer as a living 3D city: folders become districts and buildings."`, `repository`. Keep `private: true`, so it cannot be published to npm by accident. The window title stays `Місто з диска`.
+- [x] **Step 1: Check for personal data.** Search all tracked files **and the whole history** for real user paths and for author emails. Show what you find and **stop if there is anything**; do not rewrite history on your own.
+- [x] **Step 2: License and names.** MIT license; **ask the user which name to put in it.** `package.json`: `name: "folderburg"`, `version: "0.1.0"`, `license: "MIT"`, `description: "Your computer as a living 3D city: folders become districts and buildings."`, `repository`. Keep `private: true`, so it cannot be published to npm by accident. The window title stays `Місто з диска`.
   The new name moves the data folder, so the app rescans once. Say this in the changelog.
-- [ ] **Step 3: `CHANGELOG.md`** in the Keep a Changelog format with `0.1.0`: what stage 1 and this stage added.
-- [ ] **Step 4: `README.md`**: what it is, how to run, what it reads and never does, commands, license. No picture yet.
-- [ ] **Step 5: CI.** Workflow `CI` on every push and pull request, `windows-latest`, permissions `contents: read`: check out, Node 22 with npm cache, `npm ci`, `npx electron --version` (downloads Electron before the tests), `npm run typecheck`, `npm test`, `npm run e2e`. On failure, upload `test-results`. Look up the current major versions of the official actions; do not write them from memory.
+- [x] **Step 3: `CHANGELOG.md`** in the Keep a Changelog format with `0.1.0`: what stage 1 and this stage added.
+- [x] **Step 4: `README.md`**: what it is, how to run, what it reads and never does, commands, license. No picture yet.
+- [x] **Step 5: CI.** Workflow `CI` on every push and pull request, `windows-latest`, permissions `contents: read`: check out, Node 22 with npm cache, `npm ci`, `npx electron --version` (downloads Electron before the tests), `npm run typecheck`, `npm test`, `npm run e2e`. On failure, upload `test-results`. Look up the current major versions of the official actions; do not write them from memory.
   Runners have no graphics card. If WebGL does not start there, add `--enable-unsafe-swiftshader` to the test launch, only when `process.env.CI` is set.
-- [ ] **Step 6: Add to `CLAUDE.md`:** `Every user-visible change gets a line in CHANGELOG.md under Unreleased.`
-- [ ] **Step 7: Run everything locally, all green. Commit** `chore: license, changelog and CI`
+- [x] **Step 6: Add to `CLAUDE.md`:** `Every user-visible change gets a line in CHANGELOG.md under Unreleased.`
+- [x] **Step 7: Run everything locally, all green. Commit** `chore: license, changelog and CI`
 - [ ] **Step 8: Push the branch after the user agrees**, then watch the run with `gh run watch` and fix what fails until it is green.
 
 ---

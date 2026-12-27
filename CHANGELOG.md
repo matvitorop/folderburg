@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are listed here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-27
+
+The first public version: the whole computer as one 3D city of plain blocks.
+
+### Added
+
+- A scan of all fixed drives in the background. It reads only names and metadata, and never follows links.
+- A 3D city: drives and large folders become districts, smaller folders become buildings, and a bigger folder gets a taller building.
+- The saved city appears at once on the next launch and is updated in the background.
+- An information panel for the place under the cursor: type, path, size, number of files and dates.
+- City words for every place, such as «Округ · диск» and «Хмарочос · великий файл», and a glossary that explains all nine.
+- A camera that cannot leave the city. The `До центру` button and the `Home` key return to the first view.
+- A script that creates a desktop shortcut.
+
+### Changed
+
+- The app is now called `folderburg` instead of `disk-city`. This moves its data folder, so the first launch scans the drives again. The old folder `%APPDATA%\disk-city` is no longer used and can be deleted.
