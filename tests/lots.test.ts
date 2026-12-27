@@ -1,7 +1,7 @@
 import { beforeAll, expect, test, vi } from 'vitest'
 import { contains, cornersOf, polygonsOverlap, type TurnedRect } from '../src/core/geometry'
 import { createLand } from '../src/core/land'
-import { assignLots, footprintFor, heightFor } from '../src/core/lots'
+import { assignLots, footprintFor, footprintOf, heightFor } from '../src/core/lots'
 import { riverSide } from '../src/core/site'
 import { config } from '../src/shared/config'
 import type { CityStyle, Land, LandBlock, Lot, Plot } from '../src/shared/types'
@@ -33,17 +33,24 @@ interface TestCity {
 }
 
 let cities: TestCity[] = []
+/** The same computers with 1 to 40 special places. */
+let specialCities: TestCity[] = []
 
-beforeAll(() => {
-  cities = Array.from({ length: 60 }, (_, index) => {
+function makeCities(specialsFor: (index: number) => number): TestCity[] {
+  return Array.from({ length: 60 }, (_, index) => {
     const counts = SHAPES[index % SHAPES.length]!
     const style = STYLES[Math.floor(index / SHAPES.length) % STYLES.length]!
     const seed = 100 + index
-    const parts = makeCity(seed, counts)
+    const parts = makeCity(seed, counts, specialsFor(index))
     const land = createLand(parts, seed, style, config)
     const name = `${style} ${JSON.stringify(counts)} seed ${seed}`
     return { name, parts, land, lots: assignLots(parts, land, {}, config) }
   })
+}
+
+beforeAll(() => {
+  cities = makeCities(() => 0)
+  specialCities = makeCities((index) => 1 + ((index * 17) % 40))
 }, 120_000)
 
 const blocksById = (land: Land): Map<string | null, LandBlock> => new Map(land.blocks.map((block) => [block.id, block]))
@@ -134,7 +141,8 @@ test('without suburbs buildings stand on open land on their own bank', () => {
       const info = { path: '', size: 5 * GIB, fileCount: 1, createdMs: 0, modifiedMs: 0, denied: false }
       const children = Array.from({ length: 20 }, (_, i): Plot => {
         const id = `NEW|${bank}|X:\\folder${i}`
-        return { type: 'building', id, kind: 'folder', info: { ...info, name: id } }
+        const own = { ...info, name: id }
+        return { type: 'building', id, kind: 'folder', info: own, special: null, windows: 1, projects: 0 }
       })
       return { bank, plot: { type: 'district', id: `NEW|${bank}|X:`, info: { ...info, name: bank }, children } }
     })
@@ -221,4 +229,82 @@ test('known lots are returned as they were', () => {
 test('same land, same lots', () => {
   const { parts, land, lots } = cities[1]!
   expect(assignLots(parts, land, {}, config)).toEqual(lots)
+})
+
+const specialsOf = ({ parts }: TestCity) =>
+  parts.flatMap(({ plot }) => buildingsOf(plot)).flatMap(({ id, special }) => (special ? [{ id, special }] : []))
+
+test('special places are not lost and do not overlap', () => {
+  for (const city of specialCities) {
+    const { name, parts, land, lots } = city
+    const ids = parts.flatMap(({ plot }) => buildingsOf(plot)).map(({ id }) => id)
+    expect(Object.keys(lots).sort(), name).toEqual(ids.sort())
+    expect(overlappingLots(lots), name).toEqual([])
+    expect(wetLots(lots, land.site), name).toEqual([])
+
+    const specials = specialsOf(city)
+    expect(specials.length, name).toBeGreaterThan(0)
+    const blocks = blocksById(land)
+    for (const { id, special } of specials) {
+      const lot = lots[id]!
+      expect({ width: lot.width, depth: lot.depth }, `${name}: ${id}`).toEqual(footprintOf(special, config))
+      const outline = blocks.get(lot.blockId)?.outline
+      // Along the long sides too: streets bend, and these places are large.
+      if (outline) expect(pointsAround(lot).every((p) => contains(outline, p)), `${name}: ${id}`).toBe(true)
+    }
+  }
+})
+
+/** Points on the sides of a lot, about 2 units apart, a little inside. */
+function pointsAround(lot: TurnedRect): { x: number; z: number }[] {
+  const corners = cornersOf(lot, -0.5)
+  return corners.flatMap((a, index) => {
+    const b = corners[(index + 1) % corners.length]!
+    const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 2)
+    return Array.from({ length: count }, (_, i) => ({
+      x: a.x + ((b.x - a.x) * i) / count,
+      z: a.z + ((b.z - a.z) * i) / count
+    }))
+  })
+}
+
+test('most special places have their own block', () => {
+  let total = 0
+  let own = 0
+  for (const city of specialCities) {
+    const { land, lots } = city
+    const residents = new Map<string, number>()
+    for (const blockId of Object.values(land.seats)) residents.set(blockId, (residents.get(blockId) ?? 0) + 1)
+    for (const { id } of specialsOf(city)) {
+      const seat = land.seats[id]
+      total += 1
+      if (seat && residents.get(seat) === 1 && lots[id]!.blockId === seat) own += 1
+    }
+  }
+  expect(own / total).toBeGreaterThanOrEqual(0.9)
+})
+
+test('special places take their lots before the others', () => {
+  const { land, parts } = cities[4]!
+  const newcomers = (special: 'station' | null): CityPart[] => {
+    const info = { path: '', createdMs: 0, modifiedMs: 0, denied: false, fileCount: 1 }
+    const plots = Array.from({ length: 12 }, (_, i): Plot => {
+      // The special place is the smallest, so by size it would be the last.
+      const isLast = i === 11
+      const id = `NEW|X:\\folder${i}`
+      return {
+        type: 'building',
+        id,
+        kind: 'folder',
+        info: { ...info, name: id, size: isLast ? 1 : GIB },
+        special: isLast ? special : null,
+        windows: 1,
+        projects: 0
+      }
+    })
+    return [{ bank: 'user', plot: { ...parts[0]!.plot, type: 'district', id: 'NEW|X:', children: plots } }]
+  }
+  const order = (special: 'station' | null): string[] => Object.keys(assignLots(newcomers(special), land, {}, config))
+  expect(order(null).at(-1)).toBe('NEW|X:\\folder11')
+  expect(order('station')[0]).toBe('NEW|X:\\folder11')
 })

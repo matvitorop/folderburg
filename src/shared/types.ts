@@ -88,13 +88,26 @@ export interface PlaceInfo {
   denied: boolean
 }
 
-/** loose: files directly in a split folder; tower: one big file; merged: surplus small subfolders. */
-export type BuildingKind = 'folder' | 'loose' | 'tower' | 'merged'
+/**
+ * loose: files directly in a split folder; tower: one big file; merged: surplus small subfolders;
+ * landmark: shows which special place the district around it is, and has the info of that district.
+ */
+export type BuildingKind = 'folder' | 'loose' | 'tower' | 'merged' | 'landmark'
+
+/** What a building shows besides its size. */
+export interface BuildingLook {
+  /** null for an ordinary building. */
+  special: SpecialId | null
+  /** The number of its files. */
+  windows: number
+  /** The user's projects inside; 0 when the building is a project itself. */
+  projects: number
+}
 
 /** A piece of the city without coordinates. */
 export type Plot =
   | { type: 'district'; id: string; info: PlaceInfo; children: Plot[] }
-  | { type: 'building'; id: string; kind: BuildingKind; info: PlaceInfo }
+  | ({ type: 'building'; id: string; kind: BuildingKind; info: PlaceInfo } & BuildingLook)
 
 export interface ScannedVolume {
   volume: Volume
@@ -175,10 +188,12 @@ export interface District {
   info: PlaceInfo
 }
 
-export interface Building {
+export interface Building extends BuildingLook {
   id: string
   kind: BuildingKind
   lot: TurnedRect
+  /** The direction in which its front looks, measured like `turn` of the lot: across one of its four sides. */
+  front: number
   height: number
   info: PlaceInfo
 }
@@ -196,8 +211,8 @@ export interface City {
 
 /** What is saved between launches. */
 export interface CitySnapshot {
-  /** 1 and 2 were cities of rectangles. */
-  version: 3
+  /** 1 and 2 were cities of rectangles, 3 had no special places. */
+  version: 4
   scannedAtMs: number
   city: City
 }

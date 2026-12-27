@@ -161,7 +161,7 @@ Lots
 - With a saved design a special place keeps its lot; the model is scaled down to fit it.
 ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 | Test | Assertion |
 |---|---|
@@ -175,8 +175,8 @@ Lots
 | `fronts look at the street` | for 95% of buildings in blocks the front looks out of the block across its nearest side |
 | `fast enough` | the existing limit of 3 s still holds |
 
-- [ ] **Step 2: Run, see them fail. Step 3: Implement. Step 4: Green, including e2e with the old look.**
-- [ ] **Step 5: Commit** `feat: lots and landmarks for special places`
+- [x] **Step 2: Run, see them fail. Step 3: Implement. Step 4: Green, including e2e with the old look.**
+- [x] **Step 5: Commit** `feat: lots and landmarks for special places`
 
 ---
 

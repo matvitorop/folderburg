@@ -106,12 +106,16 @@ test('names every type of place', async () => {
     id,
     kind,
     lot: { x: x + 3, z: north + z + 3, width: 6, depth: 6, turn: 0 },
+    front: 0,
     height: 3,
-    info: infoOf(id, denied)
+    info: infoOf(id, denied),
+    special: null,
+    windows: 1,
+    projects: 0
   })
   // The middle of every district is left empty, so that the cursor can reach it.
   const snapshot: CitySnapshot = {
-    version: 3,
+    version: 4,
     scannedAtMs: 0,
     city: {
       site: { seed: 1, style: 'old', river: [], riverHalfWidth: 15, center: { x: 50, z: north + 50 }, plazaRadius: 5 },

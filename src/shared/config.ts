@@ -133,6 +133,28 @@ const specialNames = {
 /** A folder is judged by its files from this many files of the kind. */
 const enoughFiles: Record<FileKind, number> = { photo: 30, video: 5, music: 30, document: 30, archive: 10 }
 
+/** Sides of the lot of every special place: along the street and away from it. */
+const specials: Record<SpecialId, { width: number; depth: number }> = {
+  townHall: { width: 27, depth: 20 },
+  funPark: { width: 18, depth: 16 },
+  garden: { width: 24, depth: 20 },
+  cinema: { width: 18, depth: 14 },
+  concertHall: { width: 20, depth: 15 },
+  library: { width: 19, depth: 15 },
+  workshop: { width: 20, depth: 14 },
+  panelHouse: { width: 34, depth: 9 },
+  port: { width: 18, depth: 15 },
+  market: { width: 24, depth: 18 },
+  post: { width: 18, depth: 13 },
+  station: { width: 27, depth: 18 },
+  warehouse: { width: 26, depth: 18 },
+  recycling: { width: 25, depth: 18 },
+  airfield: { width: 26, depth: 18 },
+  museum: { width: 25, depth: 19 },
+  fortress: { width: 23, depth: 21 },
+  factory: { width: 26, depth: 18 }
+}
+
 function words(list: string): string[] {
   return list.split(' ')
 }
@@ -147,6 +169,10 @@ export const config = {
   minBuildingsPerVolume: 150,
   /** With more subfolders than this, the smallest are merged into one building. */
   maxChildren: 60,
+  /** This many projects of one folder have buildings of their own, whatever their size; the newest first. */
+  maxProjects: 60,
+  /** On every bank of a drive this many folders with projects inside are divided before larger ones. */
+  maxProjectFolders: 40,
   /** Folders in the root of the system drive that stand on the system bank; case does not matter. */
   systemFolders: [
     'Windows',
@@ -177,8 +203,11 @@ export const config = {
     /** The kind must be at least this share of all files. */
     minKindShare: 0.5,
     /** A folder is the place of its largest child if the child has at least this share of the size. */
-    minChildShare: 0.6
+    minChildShare: 0.6,
+    /** The museum is the oldest folder with at least this many files. */
+    minMuseumFiles: 10
   },
+  specials,
   /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,
@@ -198,6 +227,9 @@ export const config = {
     spareLand: 1.75,
     /** Extra land of every block. */
     blockLand: 60,
+    /** A special place gets a block of its own of (longest side + specialMargin)² × specialSpareLand. */
+    specialMargin: 4,
+    specialSpareLand: 1.5,
     /** Buildings that stand directly in a district are grouped into blocks of this many. */
     minBlockBuildings: 11,
     maxBlockBuildings: 17,

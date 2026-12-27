@@ -17,8 +17,9 @@ function send(message: WorkerMessage): void {
   parentPort?.postMessage(message)
 }
 
-const { volumes, plan } = workerData as WorkerInput
+const { volumes, known, plan } = workerData as WorkerInput
 const { city, design } = scanAll(volumes, plan, {
+  known,
   onProgress: (progress) => send({ type: 'progress', progress })
 })
 send({ type: 'city', city, design })

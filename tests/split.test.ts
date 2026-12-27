@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
+import { addKinds } from '../src/core/fileKinds'
 import { allocateQuotas, isAtomic, splitVolume } from '../src/core/split'
 import { config } from '../src/shared/config'
-import type { BigFile, CityDesign, FolderNode, Lot, Plot, ScannedVolume } from '../src/shared/types'
+import type { BigFile, CityDesign, FolderNode, KindCounts, KnownFolders, Lot, Plot, ScannedVolume } from '../src/shared/types'
 
 type Building = Extract<Plot, { type: 'building' }>
 type MakeFolder = (parentPath: string) => FolderNode
@@ -12,6 +13,8 @@ interface FolderOptions {
   bigFiles?: BigFile[]
   createdMs?: number
   modifiedMs?: number
+  ownKinds?: KindCounts
+  hasGit?: boolean
   children?: MakeFolder[]
 }
 
@@ -20,6 +23,9 @@ const sum = (numbers: number[]): number => numbers.reduce((total, n) => total + 
 function makeNode(name: string, path: string, options: FolderOptions): FolderNode {
   const { ownSize = 0, ownFileCount = ownSize > 0 ? 1 : 0, bigFiles = [] } = options
   const children = (options.children ?? []).map((make) => make(path))
+  const { ownKinds = {}, hasGit = false } = options
+  const kinds = { ...ownKinds }
+  for (const child of children) addKinds(kinds, child.kinds)
   return {
     name,
     path,
@@ -27,9 +33,9 @@ function makeNode(name: string, path: string, options: FolderOptions): FolderNod
     fileCount: ownFileCount + bigFiles.length + sum(children.map((child) => child.fileCount)),
     ownSize,
     ownFileCount,
-    kinds: {},
-    ownKinds: {},
-    hasGit: false,
+    kinds,
+    ownKinds,
+    hasGit,
     bigFiles,
     createdMs: options.createdMs ?? 1000,
     modifiedMs: options.modifiedMs ?? 2000,
@@ -273,4 +279,143 @@ test('saved folders stay separate when there are too many', () => {
     'C:\\f3'
   ])
   expect(buildings.filter((b) => b.kind === 'merged').map((b) => b.info.fileCount)).toEqual([67])
+})
+
+const known: KnownFolders = { downloads: 'C:\\Downloads', cloud: [] }
+
+const byPath = (plot: Plot, path: string): Building => {
+  const found = buildingsOf(plot).find(({ id }) => id === `AAAA1111|${path}`)
+  if (!found) throw new Error(`No building ${path}`)
+  return found
+}
+
+test('a divided special folder has a landmark', () => {
+  const downloads = folder('Downloads', {
+    ownSize: 3,
+    ownFileCount: 2,
+    createdMs: 11,
+    children: range(5).map((i) => folder(`f${i}`, { ownSize: 10 }))
+  })
+  const scanned = disk({ children: [downloads, folder('Notes', { children: twoChildren(10) })] })
+  const city = splitVolume(scanned, 100, config, null, known)
+
+  const landmarks = buildingsOf(city).filter(({ kind }) => kind === 'landmark')
+  expect(landmarks).toHaveLength(1)
+  expect(landmarks[0]).toMatchObject({
+    id: 'AAAA1111|C:\\Downloads|landmark',
+    special: 'port',
+    windows: 7,
+    projects: 0,
+    info: { name: 'Downloads', path: 'C:\\Downloads', size: 53, fileCount: 7, createdMs: 11 }
+  })
+  const district = flatten(city).find(({ id }) => id === 'AAAA1111|C:\\Downloads')
+  expect(district?.type === 'district' && district.children).toContain(landmarks[0])
+  const others = buildingsOf(city).filter(({ kind }) => kind !== 'landmark')
+  expect(sum(others.map(({ info }) => info.size))).toBe(scanned.tree.size)
+})
+
+test('an undivided special folder is a special building', () => {
+  const children = [folder('Downloads', { ownSize: 5, ownFileCount: 4 }), folder('Notes', { ownSize: 5 })]
+  const city = splitVolume(disk({ children }), 100, config, null, known)
+
+  expect(byPath(city, 'C:\\Downloads')).toMatchObject({ kind: 'folder', special: 'port', windows: 4, projects: 0 })
+  expect(byPath(city, 'C:\\Notes')).toMatchObject({ special: null, windows: 1, projects: 0 })
+})
+
+test('a drive has no landmark', () => {
+  const photos = { ownSize: 100, ownFileCount: 100, ownKinds: { photo: 100 } }
+  const city = splitVolume(disk({ children: [folder('a', photos), folder('b', photos)] }), 100, config)
+
+  expect(buildingsOf(city).map(({ kind }) => kind)).toEqual(['folder', 'folder'])
+})
+
+test('some special places are never divided', () => {
+  const inside = { children: twoChildren(10) }
+  const names = ['Telegram Desktop', 'Mozilla', 'ESET', 'dotnet', 'cache', 'node_modules']
+  const city = splitVolume(disk({ children: names.map((name) => folder(name, inside)) }), 3000, config)
+  for (const name of names) expect(typeAt(city, `C:\\${name}`), name).toBe('building')
+
+  const others = ['Epic Games', 'Dropbox']
+  const divided = splitVolume(disk({ children: others.map((name) => folder(name, inside)) }), 3000, config)
+  for (const name of others) expect(typeAt(divided, `C:\\${name}`), name).toBe('district')
+})
+
+test('a large child does not hide the projects next to it', () => {
+  // The home folder is a factory only because of what is largest in it.
+  const home = (extra: MakeFolder[]): MakeFolder =>
+    folder('me', { children: [folder('.gradle', { ownSize: 1000 }), ...extra] })
+  const plain = splitVolume(disk({ children: [home([folder('notes', { ownSize: 1 })])] }), 100, config)
+  expect(byPath(plain, 'C:\\me').special).toBe('factory')
+
+  const project = folder('shop', { ownSize: 1, hasGit: true })
+  const city = splitVolume(disk({ children: [home([project])] }), 100, config)
+  expect(byPath(city, 'C:\\me\\shop').special).toBe('workshop')
+})
+
+test('loose files can be a special place', () => {
+  const movie: BigFile = { name: 'movie.mkv', size: 900, createdMs: 5, modifiedMs: 6 }
+  const looseIn = (options: FolderOptions): Building => {
+    const code = folder('code', { ownSize: 5, ownFileCount: 500 })
+    const city = splitVolume(disk({ children: [folder('mix', { ...options, children: [code] })] }), 100, config)
+    return byPath(city, 'C:\\mix|loose')
+  }
+  expect(looseIn({ ownSize: 9, ownFileCount: 40, ownKinds: { photo: 40 } })).toMatchObject({ special: 'garden', windows: 40 })
+  // Big files have towers of their own and are not among the loose ones.
+  const videos = { ownSize: 9, ownFileCount: 4, bigFiles: [movie], ownKinds: { video: 5 } }
+  expect(looseIn(videos).special).toBeNull()
+})
+
+test('a folder and its loose files are not the same place twice', () => {
+  const photos = { ownSize: 9, ownFileCount: 40, ownKinds: { photo: 40 } }
+  const city = splitVolume(disk({ children: [folder('album', { ...photos, children: [folder('2019', photos)] })] }), 100, config)
+
+  expect(byPath(city, 'C:\\album|landmark').special).toBe('garden')
+  expect(byPath(city, 'C:\\album|loose').special).toBeNull()
+})
+
+test('projects do not hide', () => {
+  const others = range(200).map((i) => folder(`f${i}`, { ownSize: 1000 + i }))
+  const small = folder('tiny', { ownSize: 1, hasGit: true })
+  const city = splitVolume(disk({ children: [...others, small] }), 300, config)
+  expect(byPath(city, 'C:\\tiny')).toMatchObject({ kind: 'folder', special: 'workshop', projects: 0 })
+  // The largest of the others stay separate too.
+  expect(byPath(city, 'C:\\f199').kind).toBe('folder')
+  expect(byPath(city, 'C:\\|merged').projects).toBe(0)
+})
+
+test('of many projects in one folder the newest have their own buildings', () => {
+  const projects = range(100).map((i) => folder(`p${i}`, { ownSize: 1000 - i, modifiedMs: 5000 + i, hasGit: true }))
+  const buildings = buildingsOf(splitVolume(disk({ children: projects }), 300, config))
+
+  const separate = buildings.filter(({ kind }) => kind === 'folder').map(({ info }) => info.name)
+  expect(separate.sort()).toEqual(range(60).map((i) => `p${i + 40}`).sort())
+  expect(buildings.filter(({ kind }) => kind === 'merged').map(({ projects: count }) => count)).toEqual([40])
+})
+
+test('a building counts the projects inside', () => {
+  const project = (name: string): MakeFolder =>
+    folder(name, { ownSize: 1, hasGit: true, children: [folder('part', { ownSize: 1, hasGit: true })] })
+  const code = folder('code', { children: [project('a'), folder('old', { children: [project('b'), project('c')] })] })
+  const city = splitVolume(disk({ children: [code, project('d')] }), 0, config)
+
+  // A project inside a project is a part of it.
+  expect(byPath(city, 'C:\\code')).toMatchObject({ special: null, projects: 3 })
+  expect(byPath(city, 'C:\\d')).toMatchObject({ special: 'workshop', projects: 0 })
+})
+
+test('folders with projects inside are divided first, but only 40 of them', () => {
+  const code = range(50).map((i) =>
+    folder(`code${i}`, { children: [folder('app', { ownSize: 1, hasGit: true }), folder('notes', { ownSize: 1 })] })
+  )
+  const big = folder('big', { children: twoChildren(1e9) })
+  const districtsAt = (quota: number): string[] =>
+    flatten(splitVolume(disk({ children: [big, ...code] }), quota, config))
+      .filter(({ type }) => type === 'district')
+      .map(({ info }) => info.name)
+
+  // Each division adds one building.
+  expect(districtsAt(61)).not.toContain('big')
+  const all = districtsAt(92)
+  expect(all).toContain('big')
+  expect(all.filter((name) => name.startsWith('code'))).toHaveLength(40)
 })

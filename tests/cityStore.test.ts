@@ -6,7 +6,7 @@ import { loadCity, saveCity } from '../src/main/cityStore'
 import type { CitySnapshot } from '../src/shared/types'
 
 const snapshot: CitySnapshot = {
-  version: 3,
+  version: 4,
   scannedAtMs: 1234,
   city: {
     site: { seed: 1, style: 'old', river: [], riverHalfWidth: 15, center: { x: 0, z: 0 }, plazaRadius: 15 },
@@ -42,14 +42,14 @@ test('no file gives null', async () => {
 })
 
 test('a damaged file gives null', async () => {
-  for (const content of ['{"version":3,"ci', '', 'null', '{"version":3}']) {
+  for (const content of ['{"version":4,"ci', '', 'null', '{"version":4}']) {
     writeFileSync(file, content)
     expect(await loadCity(file), content).toBeNull()
   }
 })
 
 test('ignores a snapshot of the old layout', async () => {
-  const cities = { 1: { side: 10 }, 2: { width: 10, depth: 8 } }
+  const cities = { 1: { side: 10 }, 2: { width: 10, depth: 8 }, 3: snapshot.city }
   for (const [version, size] of Object.entries(cities)) {
     const old = { version: Number(version), scannedAtMs: 1234, city: { ...size, districts: [], buildings: [] } }
     writeFileSync(file, JSON.stringify(old))

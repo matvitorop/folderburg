@@ -68,6 +68,7 @@ function termIdFor(place: Place): TermId {
   if (info.denied) return 'locked'
   switch (kind) {
     case 'folder':
+    case 'landmark':
       return 'building'
     case 'tower':
       return 'skyscraper'

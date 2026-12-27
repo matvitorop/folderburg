@@ -12,7 +12,7 @@ import {
   type Point,
   type Polygon
 } from './geometry'
-import { footprintFor } from './lots'
+import { footprintFor, footprintOf } from './lots'
 import { createRandom, type Random } from './random'
 import { createSite, riverDistance, riverSide, shoreDistance } from './site'
 
@@ -137,10 +137,17 @@ function cellsFor(
   const { land } = config
   const buildings = plots
     .filter((plot) => plot.type === 'building')
+    .filter(({ special }) => special === null)
     .sort((a, b) => b.info.size - a.info.size || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const cells: Cell[] = []
   for (const plot of plots) {
-    if (plot.type === 'building') continue
+    if (plot.type === 'building') {
+      if (plot.special === null) continue
+      const { width, depth } = footprintOf(plot.special, config)
+      const demand = (Math.max(width, depth) + land.specialMargin) ** 2 * land.specialSpareLand
+      cells.push({ type: 'block', id: `${plot.id}|block`, demand, buildings: [plot] })
+      continue
+    }
     const inside = cellsFor(plot.id, plot.children, level + 1, streetAt, random, config)
     // An empty drive needs no land.
     if (inside.length === 0) continue

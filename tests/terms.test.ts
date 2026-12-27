@@ -3,6 +3,7 @@ import type { Place } from '../src/renderer/cityScene'
 import { termFor, terms } from '../src/shared/terms'
 import type { BuildingKind, PlaceInfo } from '../src/shared/types'
 
+const plain = { special: null, windows: 1, projects: 0 }
 const lot = { x: 0, z: 0, width: 5, depth: 5, turn: 0 }
 
 function infoOf(denied: boolean): PlaceInfo {
@@ -10,7 +11,7 @@ function infoOf(denied: boolean): PlaceInfo {
 }
 
 function building(kind: BuildingKind, denied = false): Place {
-  return { type: 'building', building: { id: 'b', kind, lot, height: 3, info: infoOf(denied) } }
+  return { type: 'building', building: { id: 'b', kind, lot, front: 0, height: 3, info: infoOf(denied), ...plain } }
 }
 
 function district(level: number): Place {
@@ -35,7 +36,9 @@ test.each([
   ['folder', 'building'],
   ['tower', 'skyscraper'],
   ['loose', 'dormitory'],
-  ['merged', 'suburb']
+  ['merged', 'suburb'],
+  // Until it is named after its special place.
+  ['landmark', 'building']
 ] as const)('a %s building is called %s', (kind, id) => {
   expect(termFor(building(kind)).id).toBe(id)
 })

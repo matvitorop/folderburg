@@ -98,7 +98,7 @@ for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
     const disks = [makeSystemDisk('C1', 4000, 0.1), makeDisk('D1', 'D', 2000, 0.1)]
     const { city } = buildCity(disks, config, { seed })
     expect(city.buildings.length).toBeGreaterThan(2000)
-    await send(channels.snapshot, { version: 3, scannedAtMs: 0, city })
+    await send(channels.snapshot, { version: 4, scannedAtMs: 0, city })
 
     const largest = city.buildings.reduce((a, b) => (b.info.size > a.info.size ? b : a))
     await expect.poll(() => screenPointOf(page, largest.id)).not.toBeNull()

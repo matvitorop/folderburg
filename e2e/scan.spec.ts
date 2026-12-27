@@ -56,5 +56,5 @@ test('closes at once and leaves the saved city intact', async () => {
 
   expect(Date.now() - startedAt).toBeLessThan(5000)
   const saved: unknown = JSON.parse(readFileSync(join(sandbox.data, 'city.json'), 'utf8'))
-  expect(saved).toMatchObject({ version: 3 })
+  expect(saved).toMatchObject({ version: 4 })
 })

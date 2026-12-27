@@ -1,6 +1,6 @@
 import { buildCity, type CityPlan } from '../../core/buildCity'
 import { config } from '../../shared/config'
-import type { City, CityDesign, ScannedVolume, ScanProgress, Volume } from '../../shared/types'
+import type { City, CityDesign, KnownFolders, ScannedVolume, ScanProgress, Volume } from '../../shared/types'
 import { scanVolume } from './scanVolume'
 
 /** Scans volumes one by one and builds the city. An unavailable volume is skipped. */
@@ -10,9 +10,11 @@ export function scanAll(
   options: {
     scan?: typeof scanVolume
     onProgress?: (progress: ScanProgress) => void
+    known?: KnownFolders
+    nowMs?: number
   } = {}
 ): { city: City; design: CityDesign } {
-  const { scan = scanVolume, onProgress } = options
+  const { scan = scanVolume, onProgress, known = { cloud: [] }, nowMs = Date.now() } = options
   const scanned: ScannedVolume[] = []
   for (const volume of volumes) {
     try {
@@ -24,5 +26,5 @@ export function scanAll(
       // The volume disappeared during the scan.
     }
   }
-  return buildCity(scanned, config, plan)
+  return buildCity(scanned, config, plan, { known, nowMs })
 }

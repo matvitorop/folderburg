@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Special folders, such as downloads, git projects, browsers or photo albums, get larger lots of their own in a new city. When such a folder is a whole district, a landmark shows it.
+- Your git projects have buildings of their own even among hundreds of other folders.
+
 ## [0.2.0] - 2026-12-27
 
 The shape of a city: streets, a river, the sea and hills. The first launch of this version scans the drives and builds a new city.

@@ -5,6 +5,7 @@ import type {
   CityDesign,
   CityStyle,
   District,
+  KnownFolders,
   Land,
   LandBlock,
   Lot,
@@ -13,19 +14,28 @@ import type {
 } from '../shared/types'
 import { boxOf, cornersOf } from './geometry'
 import { createLand } from './land'
-import { assignLots, heightFor } from './lots'
+import { assignLots, frontOf, heightFor } from './lots'
 import { partitionVolume } from './partition'
 import { styleFor } from './site'
 import { allocateQuotas, splitVolume } from './split'
+import { settleUniquePlaces } from './uniquePlaces'
 
 /** A seed starts a new city; with a saved design every known place stays where it is. */
 export type CityPlan = { seed: number; previousStyle?: CityStyle } | { design: CityDesign }
+
+/** What the scan of the drives does not tell. */
+export interface Computer {
+  known: KnownFolders
+  /** Without the time no date can be trusted, so there is no museum. */
+  nowMs: number
+}
 
 /** Turns scanned volumes into a complete description of the city and the design to save. */
 export function buildCity(
   scanned: ScannedVolume[],
   config: Config,
-  plan: CityPlan
+  plan: CityPlan,
+  { known: knownFolders, nowMs }: Computer = { known: { cloud: [] }, nowMs: 0 }
 ): { city: City; design: CityDesign } {
   const saved = 'design' in plan ? plan.design : null
   const parts = scanned.flatMap((volume) => partitionVolume(volume, config))
@@ -34,10 +44,11 @@ export function buildCity(
     config.maxBuildings,
     config.minBuildingsPerVolume
   )
-  const plots = parts.map((part, index) => ({
+  const divided = parts.map((part, index) => ({
     bank: part.bank,
-    plot: splitVolume(part.scanned, quotas[index] ?? config.minBuildingsPerVolume, config, saved)
+    plot: splitVolume(part.scanned, quotas[index] ?? config.minBuildingsPerVolume, config, saved, knownFolders)
   }))
+  const plots = settleUniquePlaces(divided, nowMs, config)
 
   const land =
     'design' in plan
@@ -65,6 +76,7 @@ function buildingIds(plot: Plot): string[] {
 }
 
 function describeCity(plots: Plot[], land: Land, lots: Record<string, Lot>): City {
+  const outlineOfBlock = new Map(land.blocks.map(({ id, outline }) => [id, outline]))
   const landOfDistrict = new Map(land.districts.map((district) => [district.id, district]))
   const districts: District[] = []
   const buildings: Building[] = []
@@ -80,8 +92,12 @@ function describeCity(plots: Plot[], land: Land, lots: Record<string, Lot>): Cit
         id: plot.id,
         kind: plot.kind,
         lot: { x, z, width, depth, turn },
+        front: frontOf(lot, plot.special !== null, outlineOfBlock.get(blockId ?? '') ?? null, land.site.center),
         height: heightFor(plot.info.size),
-        info: plot.info
+        info: plot.info,
+        special: plot.special,
+        windows: plot.windows,
+        projects: plot.projects
       })
       return
     }

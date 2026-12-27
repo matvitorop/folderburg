@@ -107,7 +107,7 @@ async function refreshCity(plan: CityPlan): Promise<void> {
       setStatus({ state: 'failed' })
       return
     }
-    snapshot = { version: 3, scannedAtMs: Date.now(), city }
+    snapshot = { version: 4, scannedAtMs: Date.now(), city }
     design = built.design
   } catch (error) {
     console.error('Scan failed:', error)
