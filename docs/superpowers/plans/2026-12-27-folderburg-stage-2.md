@@ -175,12 +175,12 @@ Deeper streets: 2.2. River angle: up to ±60°, for `port` ±45°. The system ba
 6. Suburb blocks: three belts outside the outline, dry, not touching the city or each other.
 ```
 
-- [ ] **Step 1: Write failing tests.** Helper `makeCity(seed, counts)` in `tests/helpers/fakeCity.ts` builds plots with a heavy-tailed size distribution, as `mk` does in the prototype.
+- [x] **Step 1: Write failing tests.** Helper `makeCity(seed, counts)` in `tests/helpers/fakeCity.ts` builds plots with a heavy-tailed size distribution, as `mk` does in the prototype.
 
 | Test | Assertion |
 |---|---|
-| `a child lies inside its parent` | centers of child districts and blocks are inside the parent outline, all three styles |
-| `blocks do not cover each other` | centers and corners pulled 10% inwards are in no other block |
+| `a child lies inside its parent` | the whole outline of a child district or block is inside the parent outline (0.5 units of tolerance on bent sides), all three styles |
+| `blocks do not cover each other` | no two outlines overlap; checked exactly, because the center of a bent block can be outside of it |
 | `the land is dry` | every outline point: `riverDistance > 0`, `shoreDistance > 0` |
 | `more folders, more land` | the areas of two sibling districts are in the order of their demands |
 | `the river comes from different sides` | 40 seeds: at least 4 different river angles by more than 20° and both sides for the system bank |
@@ -190,8 +190,8 @@ Deeper streets: 2.2. River angle: up to ±60°, for `port` ±45°. The system ba
 | `styles differ and do not repeat` | `styleFor` over 100 seeds returns all three and never the previous one |
 | `same seed, same land` | two calls are deep-equal |
 
-- [ ] **Step 2: Run, see them fail. Step 3: Implement. Step 4: All green.**
-- [ ] **Step 5: Commit** `feat: land with three city styles`
+- [x] **Step 2: Run, see them fail. Step 3: Implement. Step 4: All green.**
+- [x] **Step 5: Commit** `feat: land with three city styles`
 
 ---
 

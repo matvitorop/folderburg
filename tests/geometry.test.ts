@@ -7,6 +7,7 @@ import {
   cornersOf,
   inset,
   longestAxis,
+  polygonsOverlap,
   rectsOverlap,
   type Point,
   type Polygon,
@@ -156,4 +157,17 @@ test('a turned square is separated along its own side', () => {
 test('keeps a gap between rectangles', () => {
   expect(rectsOverlap(square(0, 0, 2), square(2.5, 0, 2), 0.55)).toBe(true)
   expect(rectsOverlap(square(0, 0, 2), square(2.55, 0, 2), 0.55)).toBe(false)
+})
+
+test('polygons overlap when they cross or one is inside the other', () => {
+  const moved = (x: number, z: number): Polygon => RECT.map((point) => at(point.x + x, point.z + z))
+  expect(polygonsOverlap(RECT, moved(9, 3))).toBe(true)
+  expect(polygonsOverlap(RECT, moved(11, 0))).toBe(false)
+  // A cross: no corner of one is inside the other.
+  expect(polygonsOverlap(RECT, [at(6, -5), at(8, -5), at(8, 10), at(6, 10)])).toBe(true)
+  const inner = [at(4, 2), at(5, 2), at(5, 3)]
+  expect(polygonsOverlap(RECT, inner)).toBe(true)
+  expect(polygonsOverlap(inner, RECT)).toBe(true)
+  // Inside the notch of the L shape, but not in the shape.
+  expect(polygonsOverlap(L_SHAPE, [at(3, 3), at(5, 3), at(5, 5)])).toBe(false)
 })

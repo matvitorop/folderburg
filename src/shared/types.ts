@@ -1,3 +1,5 @@
+import type { Point, Polygon } from '../core/geometry'
+
 export interface BigFile {
   name: string
   size: number
@@ -65,6 +67,49 @@ export type Bank = 'system' | 'user'
 export interface ScannedPart {
   bank: Bank
   scanned: ScannedVolume
+}
+
+/** The character of a city: an old town, a port, or straight avenues. */
+export type CityStyle = 'old' | 'port' | 'avenues'
+
+/** Nature and the center. +z is towards the sea. */
+export interface Site {
+  seed: number
+  style: CityStyle
+  /** The center line, from the hills to the sea. */
+  river: Point[]
+  riverHalfWidth: number
+  center: Point
+  plazaRadius: number
+}
+
+export interface LandDistrict {
+  id: string
+  parentId: string | null
+  /** 0 is a volume. */
+  level: number
+  outline: Polygon
+}
+
+/** suburb: spare land outside the city for folders that appear later. */
+export type BlockKind = 'block' | 'park' | 'suburb'
+
+/** Land between streets. */
+export interface LandBlock {
+  id: string
+  /** null for suburbs. */
+  districtId: string | null
+  bank: Bank
+  kind: BlockKind
+  outline: Polygon
+}
+
+export interface Land {
+  site: Site
+  districts: LandDistrict[]
+  blocks: LandBlock[]
+  /** Building id → its first block. A building whose block got no land is missing. */
+  seats: Record<string, string>
 }
 
 /** A rectangle on the ground; x and z are the corner with the smallest coordinates. */

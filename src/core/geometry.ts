@@ -130,8 +130,17 @@ export function rectsOverlap(a: TurnedRect, b: TurnedRect, gap = 0): boolean {
   return true
 }
 
+/** True when the polygons share some area, also when one is inside the other. */
+export function polygonsOverlap(a: Polygon, b: Polygon): boolean {
+  const [first, second] = [a[0], b[0]]
+  if (!first || !second || boxesApart(a, b)) return false
+  if (contains(a, second) || contains(b, first)) return true
+  const edges = edgesOf(b)
+  return edgesOf(a).some(([p, q]) => edges.some(([r, s]) => crosses(p, q, r, s)))
+}
+
 /** Positive when the corners go from +x towards +z. */
-function signedArea(polygon: Polygon): number {
+export function signedArea(polygon: Polygon): number {
   let doubled = 0
   for (const [a, b] of edgesOf(polygon)) doubled += a.x * b.z - b.x * a.z
   return doubled / 2
@@ -151,4 +160,29 @@ function extentAlong(polygon: Polygon, angle: number): number {
 /** How far a rectangle reaches from its center in the given direction. */
 function halfExtent({ width, depth, turn }: TurnedRect, angle: number): number {
   return (width * Math.abs(Math.cos(angle - turn)) + depth * Math.abs(Math.sin(angle - turn))) / 2
+}
+
+function boxesApart(a: Polygon, b: Polygon): boolean {
+  const [first, second] = [boxOf(a), boxOf(b)]
+  return (
+    first.maxX <= second.minX || second.maxX <= first.minX || first.maxZ <= second.minZ || second.maxZ <= first.minZ
+  )
+}
+
+function boxOf(polygon: Polygon): { minX: number; maxX: number; minZ: number; maxZ: number } {
+  const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+  for (const { x, z } of polygon) {
+    box.minX = Math.min(box.minX, x)
+    box.maxX = Math.max(box.maxX, x)
+    box.minZ = Math.min(box.minZ, z)
+    box.maxZ = Math.max(box.maxZ, z)
+  }
+  return box
+}
+
+/** True when the segments pq and rs cross; touching ends do not count. */
+function crosses(p: Point, q: Point, r: Point, s: Point): boolean {
+  const sideOf = (from: Point, to: Point, point: Point): number =>
+    (to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x)
+  return sideOf(p, q, r) * sideOf(p, q, s) < 0 && sideOf(r, s, p) * sideOf(r, s, q) < 0
 }
