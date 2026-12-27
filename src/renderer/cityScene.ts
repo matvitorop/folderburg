@@ -19,6 +19,7 @@ import {
   WebGLRenderer
 } from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
+import { hashOf } from '../core/random'
 import { config } from '../shared/config'
 import type { TermId } from '../shared/terms'
 import type { Building, City, District, Rect } from '../shared/types'
@@ -398,9 +399,7 @@ function colorOf({ id, kind, info }: Building): string {
   if (info.denied) return DENIED
   if (kind === 'tower') return TOWER
   // The color depends only on the id, so it stays the same after every scan.
-  let hash = 0
-  for (let i = 0; i < id.length; i += 1) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0
-  return BUILDINGS[hash % BUILDINGS.length]!
+  return BUILDINGS[hashOf(id) % BUILDINGS.length]!
 }
 
 /** Buildings stand on the plate of their own district; otherwise deep plates would bury low ones. */

@@ -115,9 +115,9 @@ export function cornersOf(rect: TurnedRect, margin?: number): Point[]
 export function rectsOverlap(a: TurnedRect, b: TurnedRect, gap?: number): boolean
 ```
 
-- [ ] **Step 1: Write failing tests** with exact numbers: a 10 × 4 rectangle for area, center, clip in half, inset by 1 (area 16), axis (angle 0, aspect 2.5) and the same rectangle turned by 30°; `contains` on a concave L shape; two squares that touch, overlap, and overlap only because one is turned by 45°; `inset` by more than half the width gives `[]`; clockwise and counterclockwise input give the same results; the first three numbers of `createRandom(1)` are fixed in the test.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement. Step 4: All green.**
-- [ ] **Step 5: Commit** `feat: polygon geometry and seeded randomness`
+- [x] **Step 1: Write failing tests** with exact numbers: a 10 × 4 rectangle for area, center, clip in half, inset by 1 (area 16), axis (angle 0, aspect 2.5) and the same rectangle turned by 30°; `contains` on a concave L shape; two squares that touch, overlap, and overlap only because one is turned by 45°; `inset` by more than half the width gives `[]`; clockwise and counterclockwise input give the same results; the first three numbers of `createRandom(1)` are fixed in the test.
+- [x] **Step 2: Run, see them fail. Step 3: Implement. Step 4: All green.**
+- [x] **Step 5: Commit** `feat: polygon geometry and seeded randomness`
 
 ---
 
