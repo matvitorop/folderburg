@@ -1,7 +1,14 @@
-import { _electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { createSandbox, launchApp, type Sandbox } from './launch'
+
+let sandbox: Sandbox
+test.beforeEach(() => {
+  sandbox = createSandbox()
+})
+test.afterEach(() => sandbox.remove())
 
 test('opens an isolated window', async () => {
-  const app = await _electron.launch({ args: ['.'] })
+  const app = await launchApp(sandbox.disk, sandbox.data)
   const page = await app.firstWindow()
   await expect(page).toHaveTitle('Місто з диска')
   expect(await page.evaluate(() => typeof window.cityApi)).toBe('object')

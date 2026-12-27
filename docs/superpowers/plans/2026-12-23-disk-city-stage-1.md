@@ -448,7 +448,7 @@ export interface CityApi {
 
 - Змінні середовища лише для тестів: `DISK_CITY_ROOT` (єдиний «диск» із `label` «Тестовий диск») і `DISK_CITY_DATA` (тека замість `userData`).
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 | Тест | Перевірка |
 |---|---|
@@ -464,18 +464,18 @@ export interface CityApi {
 3. другий запуск із тією ж `DISK_CITY_DATA`, але з `DISK_CITY_ROOT` на порожню теку, доходить до `failed`, а `snapshot` досі містить папки з першого запуску;
 4. запуск і негайне `app.close()` завершується менш ніж за 5 секунд, а `city.json` далі читається як JSON.
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модулі `cityStore` і `scanAll` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модулі `cityStore` і `scanAll` не знайдено.
 
-- [ ] **Step 3: Реалізувати**
+- [x] **Step 3: Реалізувати**
 
 - `saveCity` пише в `city.json.tmp` поруч і перейменовує.
 - `scanAll` сканує диски по черзі. Диск, що кинув помилку або повернув корінь із `denied`, пропускається.
 - `worker.ts` отримує `Volume[]` через `workerData`, викликає `scanAll` і надсилає `{ type: 'progress', progress }` та `{ type: 'city', city }`. Імпорт: `import createWorker from './scan/worker?nodeWorker'`.
 - `index.ts` на старті завантажує збережене місто, запускає сканування дисків із `kind === 'fixed'`, після завершення зберігає знімок і надсилає його у вікно. Канали: `city:state`, `city:snapshot`, `city:status`. Порожнє місто не перезаписує збережене і дає статус `failed`. Помилка потоку теж дає `failed`, а збережене місто лишається. Під час виходу потік зупиняється через `terminate()`.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 32 passed у Vitest, усі e2e зелені.
+- [x] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 34 passed у Vitest, усі e2e зелені.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: background scan with saved city"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: background scan with saved city"`
 
 ---
 

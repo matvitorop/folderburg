@@ -1,0 +1,42 @@
+import { expect, test } from 'vitest'
+import { scanAll } from '../src/main/scan/scanAll'
+import type { FolderNode, ScanProgress, Volume } from '../src/shared/types'
+
+const volumes: Volume[] = [
+  { id: 'AAAA1111', root: 'C:\\', label: 'Диск C:', kind: 'fixed' },
+  { id: 'BBBB2222', root: 'D:\\', label: 'Диск D:', kind: 'fixed' }
+]
+
+function diskWithOneFile(root: string, denied = false): FolderNode {
+  return {
+    name: root,
+    path: root,
+    size: 10,
+    fileCount: 1,
+    ownSize: 10,
+    ownFileCount: 1,
+    bigFiles: [],
+    createdMs: 1000,
+    modifiedMs: 2000,
+    denied,
+    children: []
+  }
+}
+
+test('a disk that disappeared does not stop the others', () => {
+  const seen: ScanProgress[] = []
+  const throwing = scanAll(volumes, {
+    scan: (root, options) => {
+      if (root === 'D:\\') throw new Error('ENOENT')
+      options?.onProgress?.(1000, 5000)
+      return diskWithOneFile(root)
+    },
+    onProgress: (progress) => seen.push(progress)
+  })
+  const unreadable = scanAll(volumes, { scan: (root) => diskWithOneFile(root, root === 'D:\\') })
+
+  for (const city of [throwing, unreadable]) {
+    expect(city.districts.filter((d) => d.level === 0).map((d) => d.info.name)).toEqual(['Диск C:'])
+  }
+  expect(seen).toEqual([{ volumeLabel: 'Диск C:', folders: 1000, files: 5000 }])
+})

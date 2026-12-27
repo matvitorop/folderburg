@@ -86,3 +86,21 @@ export interface City {
   districts: District[]
   buildings: Building[]
 }
+
+/** What is saved between launches. */
+export interface CitySnapshot {
+  version: 1
+  scannedAtMs: number
+  city: City
+}
+
+export interface ScanProgress {
+  volumeLabel: string
+  folders: number
+  files: number
+}
+
+export type ScanStatus =
+  | { state: 'scanning'; progress: ScanProgress | null }
+  | { state: 'done' }
+  | { state: 'failed' }
