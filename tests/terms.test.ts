@@ -3,18 +3,18 @@ import type { Place } from '../src/renderer/cityScene'
 import { termFor, terms } from '../src/shared/terms'
 import type { BuildingKind, PlaceInfo } from '../src/shared/types'
 
-const rect = { x: 0, z: 0, width: 5, depth: 5 }
+const lot = { x: 0, z: 0, width: 5, depth: 5, turn: 0 }
 
 function infoOf(denied: boolean): PlaceInfo {
   return { name: 'made up', path: 'X:\\made up', size: 1, fileCount: 1, createdMs: 0, modifiedMs: 0, denied }
 }
 
 function building(kind: BuildingKind, denied = false): Place {
-  return { type: 'building', building: { id: 'b', kind, rect, height: 3, info: infoOf(denied) } }
+  return { type: 'building', building: { id: 'b', kind, lot, height: 3, info: infoOf(denied) } }
 }
 
 function district(level: number): Place {
-  return { type: 'district', district: { id: 'd', level, rect, info: infoOf(false) } }
+  return { type: 'district', district: { id: 'd', level, outline: [], info: infoOf(false) } }
 }
 
 test('lists the terms from the largest place to the smallest, each once', () => {

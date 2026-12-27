@@ -230,7 +230,7 @@ export function buildCity(scanned: ScannedVolume[], config: Config, plan: { seed
 - a drive that is not in the design at all: its folders stand in the suburbs until a rebuild
 ```
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 | Test | Assertion |
 |---|---|
@@ -243,9 +243,9 @@ export function buildCity(scanned: ScannedVolume[], config: Config, plan: { seed
 | `a grown folder gets taller, not wider` | size × 1000: same lot, bigger height |
 | `fast enough` | 3000 buildings with a new design in under 3 seconds |
 
-- [ ] **Step 2: Run, see them fail. Step 3: Implement.** Stage 1 tests that describe rectangles are rewritten for the new types with the same intent; list each of them in the report. `CitySnapshot.version` becomes 3.
-- [ ] **Step 4: Run `npm run typecheck` and `npm test`, green.** The window does not compile against the new types yet: keep it building with the smallest change (draw `lot` as turned boxes, districts not drawn). e2e must open a window without errors.
-- [ ] **Step 5: Commit** `feat: stable lots along the streets`
+- [x] **Step 2: Run, see them fail. Step 3: Implement.** Stage 1 tests that describe rectangles are rewritten for the new types with the same intent; list each of them in the report. `CitySnapshot.version` becomes 3.
+- [x] **Step 4: Run `npm run typecheck` and `npm test`, green.** The window does not compile against the new types yet: keep it building with the smallest change (draw `lot` as turned boxes, districts not drawn). e2e must open a window without errors.
+- [x] **Step 5: Commit** `feat: stable lots along the streets`
 
 ---
 

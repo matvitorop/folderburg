@@ -12,7 +12,7 @@ import {
   type Point,
   type Polygon
 } from './geometry'
-import { footprintFor } from './layout'
+import { footprintFor } from './lots'
 import { createRandom, type Random } from './random'
 import { createSite, riverDistance, riverSide, shoreDistance } from './site'
 

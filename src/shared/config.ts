@@ -67,15 +67,9 @@ export const config = {
     'PerfLogs',
     '$WinREAgent'
   ],
-  /** Gaps between neighbors by their level: 0 is between volumes. */
-  streetWidths: [14, 7, 4, 2.5],
-  /** The gap on all deeper levels. */
-  deepStreetWidth: 1.5,
-  /** Sides of the smallest and the largest building. */
+  /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,
-  /** Each district level is raised by this much above the previous one. */
-  districtThickness: 0.2,
   /** File dates outside these limits are shown as unknown. */
   dates: {
     minYear: 1980,
@@ -112,6 +106,31 @@ export const config = {
     maxPlazaShare: 0.12,
     /** Belts of spare blocks around the city; `gap` is to the city and between belts. */
     suburbs: { belts: 3, gap: 7, depth: 40, width: 42, street: 4, riverMargin: 9, shoreMargin: 12 }
+  },
+  lots: {
+    /** Long side : short side of a building is between 1 and this. */
+    maxRatio: 1.55,
+    /** The smallest distance between two buildings. */
+    gap: 0.55,
+    /** From the street to the front of a building. */
+    setback: 0.7,
+    /** How often along the street a place is tried. */
+    step: 1.6,
+    /** Rows of buildings from the street inwards, and the space between them. */
+    rows: 5,
+    rowGap: 2.6,
+    /** The front is straight: its ends are at least this share of its length apart along the street. */
+    straightness: 0.99,
+    /** Places tried from the center of a block outwards when the rows are full. */
+    spiralPoints: 200,
+    spiralStep: 0.24,
+    /** Distance between places tried outside the city, in sides of the building. */
+    openLandStep: 1.2,
+    /** Dry land between a building and the water. */
+    riverMargin: 2,
+    shoreMargin: 3,
+    /** Only in blocks closer to the water than this every place is checked for it. */
+    nearWater: 16
   },
   camera: {
     /** Tilt is measured from the vertical: 0 looks straight down. */

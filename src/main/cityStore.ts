@@ -5,7 +5,7 @@ import type { CitySnapshot } from '../shared/types'
 export async function loadCity(file: string): Promise<CitySnapshot | null> {
   try {
     const saved = JSON.parse(await readFile(file, 'utf8')) as Partial<CitySnapshot> | null
-    return saved?.version === 2 && saved.city ? (saved as CitySnapshot) : null
+    return saved?.version === 3 && saved.city ? (saved as CitySnapshot) : null
   } catch {
     return null
   }

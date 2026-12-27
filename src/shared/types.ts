@@ -1,4 +1,4 @@
-import type { Point, Polygon } from '../core/geometry'
+import type { Box, Point, Polygon, TurnedRect } from '../core/geometry'
 
 export interface BigFile {
   name: string
@@ -112,42 +112,51 @@ export interface Land {
   seats: Record<string, string>
 }
 
-/** A rectangle on the ground; x and z are the corner with the smallest coordinates. */
-export interface Rect {
-  x: number
-  z: number
-  width: number
-  depth: number
+/** The place of one building. */
+export interface Lot extends TurnedRect {
+  /** null: open land outside the blocks. */
+  blockId: string | null
+}
+
+/** Everything that must not change between launches until the user rebuilds the city. */
+export interface CityDesign {
+  version: 1
+  land: Land
+  /** Building id → its lot. Lots of drives that are not connected stay reserved. */
+  lots: Record<string, Lot>
 }
 
 export interface District {
   id: string
   /** 0 is a volume. */
   level: number
-  rect: Rect
+  outline: Polygon
   info: PlaceInfo
 }
 
 export interface Building {
   id: string
   kind: BuildingKind
-  rect: Rect
+  lot: TurnedRect
   height: number
   info: PlaceInfo
 }
 
 export interface City {
-  /** The size of the map; its corner is at (0, 0). */
-  width: number
-  depth: number
+  site: Site
+  /** Around all districts and buildings. */
+  bounds: Box
+  /** Only those with something inside. */
   districts: District[]
   buildings: Building[]
+  /** Suburbs only when something stands there. */
+  blocks: { kind: BlockKind; outline: Polygon }[]
 }
 
 /** What is saved between launches. */
 export interface CitySnapshot {
-  /** 1 was the old, sparse layout. */
-  version: 2
+  /** 1 and 2 were cities of rectangles. */
+  version: 3
   scannedAtMs: number
   city: City
 }

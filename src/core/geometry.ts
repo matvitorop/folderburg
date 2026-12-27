@@ -17,6 +17,13 @@ export interface TurnedRect {
   turn: number
 }
 
+export interface Box {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
 /** Hides rounding errors; far below anything visible. */
 const EPSILON = 1e-9
 
@@ -46,10 +53,15 @@ export function centerOf(polygon: Polygon): Point {
 /** Works for concave polygons too. A point exactly on the edge may be on either side. */
 export function contains(polygon: Polygon, point: Point): boolean {
   let inside = false
-  for (const [a, b] of edgesOf(polygon)) {
+  // Without edgesOf: this runs millions of times when lots are searched.
+  let a = polygon.at(-1)
+  if (!a) return false
+  for (const b of polygon) {
     // Count the edges that a ray towards +x crosses.
-    if (a.z > point.z === b.z > point.z) continue
-    if (point.x < a.x + ((b.x - a.x) * (point.z - a.z)) / (b.z - a.z)) inside = !inside
+    if (a.z > point.z !== b.z > point.z) {
+      if (point.x < a.x + ((b.x - a.x) * (point.z - a.z)) / (b.z - a.z)) inside = !inside
+    }
+    a = b
   }
   return inside
 }
@@ -169,9 +181,10 @@ function boxesApart(a: Polygon, b: Polygon): boolean {
   )
 }
 
-function boxOf(polygon: Polygon): { minX: number; maxX: number; minZ: number; maxZ: number } {
+/** The smallest box with sides along the axes. */
+export function boxOf(points: readonly Point[]): Box {
   const box = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
-  for (const { x, z } of polygon) {
+  for (const { x, z } of points) {
     box.minX = Math.min(box.minX, x)
     box.maxX = Math.max(box.maxX, x)
     box.minZ = Math.min(box.minZ, z)

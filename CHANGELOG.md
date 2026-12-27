@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Buildings stand along curved streets and are turned to face them, instead of a grid of rectangles. System folders and personal files stand on different banks. The ground is still plain: streets and the river are not drawn yet, so districts have no color or highlight. The first launch scans the drives again.
+
 ## [0.1.0] - 2026-12-27
 
 The first public version: the whole computer as one 3D city of plain blocks.

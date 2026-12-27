@@ -3,6 +3,9 @@ import { config } from '../../shared/config'
 import type { City, ScannedVolume, ScanProgress, Volume } from '../../shared/types'
 import { scanVolume } from './scanVolume'
 
+/** Until the design is saved, the same folders must give the same city on every start. */
+const SEED = 1
+
 /** Scans volumes one by one and builds the city. An unavailable volume is skipped. */
 export function scanAll(
   volumes: Volume[],
@@ -23,5 +26,5 @@ export function scanAll(
       // The volume disappeared during the scan.
     }
   }
-  return buildCity(scanned, config)
+  return buildCity(scanned, config, { seed: SEED }).city
 }
