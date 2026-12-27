@@ -56,6 +56,27 @@ export interface KnownFolders {
   cloud: string[]
 }
 
+/** What a folder looks like in the city when it is not an ordinary one. */
+export type SpecialId =
+  | 'townHall'
+  | 'funPark'
+  | 'garden'
+  | 'cinema'
+  | 'concertHall'
+  | 'library'
+  | 'workshop'
+  | 'panelHouse'
+  | 'port'
+  | 'market'
+  | 'post'
+  | 'station'
+  | 'warehouse'
+  | 'recycling'
+  | 'airfield'
+  | 'museum'
+  | 'fortress'
+  | 'factory'
+
 /** What the info window shows about any place in the city. */
 export interface PlaceInfo {
   name: string

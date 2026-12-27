@@ -117,9 +117,9 @@ The **museum** needs the whole city, so it is chosen in Task 3: the building of 
 
 One per city, the largest by size: `townHall`, `market`, `museum`, `fortress`. The others that match stay ordinary.
 
-- [ ] **Step 1: Write failing tests:** at least one match and one near miss per row (`MyDropboxBackup` is not a cloud folder, `cache` inside a project's `src` is still recycling, `D:\Windows` is not the town hall, a project under `AppData` or `C:\Users\me\.vscode` is not a workshop, 29 photos are not a garden, 30 photos among 100 files are not either); the order (a project full of photos is a workshop, downloads full of archives are the port); an empty and a denied folder give `null`.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement** as a list of rules in the order above, so that a new rule is one entry.
-- [ ] **Step 4: Green. Step 5: Commit** `feat: recognize special folders`
+- [x] **Step 1: Write failing tests:** at least one match and one near miss per row (`MyDropboxBackup` is not a cloud folder, `cache` inside a project's `src` is still recycling, `D:\Windows` is not the town hall, a project under `AppData` or `C:\Users\me\.vscode` is not a workshop, 29 photos are not a garden, 30 photos among 100 files are not either); the order (a project full of photos is a workshop, downloads full of archives are the port); an empty and a denied folder give `null`.
+- [x] **Step 2: Run, see them fail. Step 3: Implement** as a list of rules in the order above, so that a new rule is one entry.
+- [x] **Step 4: Green. Step 5: Commit** `feat: recognize special folders`
 
 ---
 

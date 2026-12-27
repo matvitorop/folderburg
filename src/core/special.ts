@@ -1,0 +1,133 @@
+import type { Config } from '../shared/config'
+import type { FileKind, FolderNode, KindCounts, KnownFolders, SpecialId, Volume } from '../shared/types'
+
+/** What must be known about the computer to judge a folder. */
+export interface Surroundings {
+  volume: Volume
+  known: KnownFolders
+}
+
+interface NameRule {
+  place: SpecialId
+  matches: (path: string[], around: Surroundings, config: Config) => boolean
+  /** A folder is this place too when most of it is such a child. */
+  passesToParent?: true
+}
+
+/** The first match wins. */
+const NAME_RULES: NameRule[] = [
+  {
+    place: 'townHall',
+    matches: (path, { volume }, config) =>
+      volume.isSystem && isSame(path.slice(0, -1), volume.root) && isNamed(path, config.special.names.townHall)
+  },
+  { place: 'market', matches: (path, { known }) => isSame(path, known.desktop) },
+  { place: 'port', matches: (path, { known }) => isSame(path, known.downloads) },
+  {
+    place: 'airfield',
+    matches: (path, { known }, config) =>
+      known.cloud.some((folder) => isSame(path, folder)) || isNamed(path, config.special.names.airfield)
+  },
+  named('funPark'),
+  named('panelHouse'),
+  named('fortress'),
+  named('station'),
+  named('post'),
+  named('factory'),
+  {
+    place: 'recycling',
+    matches: (path, { known }, config) =>
+      isSame(path, known.temp) || isNamed(path, config.special.names.recycling),
+    passesToParent: true
+  }
+]
+
+/** The first match wins. */
+const CONTENT_RULES: [FileKind, SpecialId][] = [
+  ['photo', 'garden'],
+  ['video', 'cinema'],
+  ['music', 'concertHall'],
+  ['document', 'library'],
+  ['archive', 'warehouse']
+]
+
+/** The special place that the folder is, or null for an ordinary one. */
+export function specialFor(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  // Also a folder that could not be read: nothing is known about it.
+  if (node.fileCount === 0) return null
+  return (
+    specialByName(node, around, config) ??
+    (isOwnProject(node, around, config) ? 'workshop' : null) ??
+    specialByContent(node.kinds, node.fileCount, config) ??
+    specialByLargestChild(node, around, config)
+  )
+}
+
+export function specialByName(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  return ruleFor(node, around, config)?.place ?? null
+}
+
+export function specialByContent(kinds: KindCounts, fileCount: number, config: Config): SpecialId | null {
+  const { enoughFiles, minKindShare } = config.special
+  for (const [kind, place] of CONTENT_RULES) {
+    const count = kinds[kind] ?? 0
+    if (count >= enoughFiles[kind] && count >= fileCount * minKindShare) return place
+  }
+  return null
+}
+
+/** A git project that the user works on, not one that a program keeps for itself. */
+export function isOwnProject(node: FolderNode, _around: Surroundings, config: Config): boolean {
+  if (!node.hasGit) return false
+  const foreign = config.special.notOwnProjects.map((name) => name.toLowerCase())
+  return !segmentsOf(node.path).some((name) => name.startsWith('.') || foreign.includes(name))
+}
+
+/** `Google` with little else than `Chrome` inside is a station too. */
+function specialByLargestChild(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  let largest: FolderNode | null = null
+  for (const child of node.children) {
+    if (child.size > (largest?.size ?? 0)) largest = child
+  }
+  if (!largest || largest.size < node.size * config.special.minChildShare) return null
+  const rule = ruleFor(largest, around, config)
+  return rule?.passesToParent ? rule.place : null
+}
+
+function ruleFor(node: FolderNode, around: Surroundings, config: Config): NameRule | undefined {
+  const path = segmentsOf(node.path)
+  return NAME_RULES.find((rule) => rule.matches(path, around, config))
+}
+
+/** A place that is known only by the names in the config. */
+function named(place: keyof Config['special']['names']): NameRule {
+  return {
+    place,
+    matches: (path, _around, config) => isNamed(path, config.special.names[place]),
+    passesToParent: true
+  }
+}
+
+/** The names in a path, in lower case. A slash at the end does not matter. */
+function segmentsOf(path: string): string[] {
+  return path.toLowerCase().split('\\').filter(Boolean)
+}
+
+function isSame(path: string[], other: string | undefined): boolean {
+  if (other === undefined) return false
+  const segments = segmentsOf(other)
+  return segments.length === path.length && segments.every((name, i) => name === path[i])
+}
+
+/** Whether the path ends with one of the names from the config. */
+function isNamed(path: string[], names: string[]): boolean {
+  return names.some((name) => {
+    const pattern = segmentsOf(name)
+    const end = path.slice(-pattern.length)
+    return end.length === pattern.length && pattern.every((part, i) => fits(end[i] ?? '', part))
+  })
+}
+
+function fits(name: string, pattern: string): boolean {
+  return pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern
+}

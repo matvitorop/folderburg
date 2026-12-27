@@ -1,4 +1,4 @@
-import type { CityStyle, FileKind } from './types'
+import type { CityStyle, FileKind, SpecialId } from './types'
 
 interface StyleSettings {
   /** Street widths by the level of the districts they separate: 0 is between volumes. */
@@ -63,6 +63,76 @@ const fileKinds: Record<FileKind, string[]> = {
   archive: words('zip rar 7z tar gz iso cab')
 }
 
+/**
+ * Names of the folders that are special places; case does not matter.
+ * `A\\B` is a folder B directly in A, and `*` at the end of a name stands for any ending.
+ */
+const specialNames = {
+  townHall: ['Windows'],
+  airfield: ['OneDrive*', 'Dropbox', 'Google Drive', 'My Drive', 'iCloudDrive', 'MEGA'],
+  funPark: [
+    'steamapps',
+    'steamapps\\common\\*',
+    'Epic Games',
+    'GOG Games',
+    'Riot Games',
+    'Ubisoft Game Launcher',
+    'XboxGames'
+  ],
+  panelHouse: ['node_modules'],
+  fortress: [
+    'Windows Defender',
+    'ESET',
+    'Avast Software',
+    'AVG',
+    'Bitdefender',
+    'Malwarebytes',
+    'Kaspersky Lab',
+    'McAfee',
+    'Norton'
+  ],
+  station: [
+    'Google\\Chrome',
+    'Microsoft\\Edge',
+    'Mozilla',
+    'Mozilla Firefox',
+    'BraveSoftware',
+    'Opera Software',
+    'Vivaldi'
+  ],
+  post: [
+    'Telegram Desktop',
+    'Viber',
+    'ViberPC',
+    'WhatsApp',
+    'Discord',
+    'Slack',
+    'Signal',
+    'Thunderbird',
+    'Microsoft\\Teams',
+    'Microsoft\\Outlook'
+  ],
+  factory: [
+    'dotnet',
+    'nodejs',
+    'Microsoft Visual Studio',
+    'Microsoft SDKs',
+    'Windows Kits',
+    'JetBrains',
+    'Docker',
+    'Java',
+    'Android\\Sdk',
+    '.nuget',
+    '.cargo',
+    '.rustup',
+    '.gradle'
+  ],
+  recycling: ['$Recycle.Bin', 'temp', 'tmp', 'cache', 'caches', '.cache', 'npm-cache']
+} satisfies Partial<Record<SpecialId, string[]>>
+
+/** A folder is judged by its files from this many files of the kind. */
+const enoughFiles: Record<FileKind, number> = { photo: 30, video: 5, music: 30, document: 30, archive: 10 }
+
 function words(list: string): string[] {
   return list.split(' ')
 }
@@ -91,6 +161,24 @@ export const config = {
   ],
   /** What a file is, by its extension. */
   fileKinds,
+  /** What makes a folder a special place. */
+  special: {
+    names: specialNames,
+    /** A git project inside one of these belongs to a program, as does one inside a folder that starts with a dot. */
+    notOwnProjects: [
+      'AppData',
+      'Program Files',
+      'Program Files (x86)',
+      'ProgramData',
+      'Windows',
+      'node_modules'
+    ],
+    enoughFiles,
+    /** The kind must be at least this share of all files. */
+    minKindShare: 0.5,
+    /** A folder is the place of its largest child if the child has at least this share of the size. */
+    minChildShare: 0.6
+  },
   /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,
