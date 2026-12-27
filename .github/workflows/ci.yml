@@ -1,16 +1,43 @@
 name: CI
 
+# A branch is checked in its pull request. Without the filter every commit there would be checked twice.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# A new commit in a pull request makes the older run useless.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Downloads Electron: the test of the shortcut needs it.
+      - run: npx electron --version
+      - run: npm run typecheck
+      - run: npm test
+
+  # There is no graphics card here, so windows draw slowly. Three machines share the tests.
+  e2e:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -20,11 +47,11 @@ jobs:
       - run: npm ci
       # Downloads Electron now, so that no test has to wait for it.
       - run: npx electron --version
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run e2e
+      # Not PowerShell: it may drop the "--".
+      - run: npm run e2e -- --shard=${{ matrix.part }}/3
+        shell: bash
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.part }}
           path: test-results

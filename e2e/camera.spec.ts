@@ -54,14 +54,50 @@ function difference(a: (Point | null)[], b: (Point | null)[]): number {
   )
 }
 
+/**
+ * The first drag is made with the mouse. The mouse waits for a frame after every step, and without a graphics card,
+ * as in CI, a frame takes up to half a second. So the other drags come as events within one frame.
+ */
 async function drag(dx: number, dy: number, times: number, button: 'left' | 'right' = 'left'): Promise<void> {
+  await dragWithMouse(dx, dy, button)
+  await page.evaluate(
+    ({ dx, dy, count, button }) => {
+      const canvas = document.querySelector('#scene')!
+      const [x, y] = [innerWidth / 2, innerHeight / 2]
+      const send = (type: string, share: number, pressed: boolean): void => {
+        const isMove = type === 'pointermove'
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            button: isMove ? -1 : button === 'left' ? 0 : 2,
+            buttons: pressed ? (button === 'left' ? 1 : 2) : 0,
+            clientX: x + dx * share,
+            clientY: y + dy * share,
+            bubbles: true,
+            cancelable: true
+          })
+        )
+      }
+      for (let i = 0; i < count; i += 1) {
+        send('pointermove', 0, false)
+        send('pointerdown', 0, true)
+        send('pointermove', 0.5, true)
+        send('pointermove', 1, true)
+        send('pointerup', 1, false)
+      }
+    },
+    { dx, dy, count: times - 1, button }
+  )
+}
+
+async function dragWithMouse(dx: number, dy: number, button: 'left' | 'right' = 'left'): Promise<void> {
   const { width, height } = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
-  for (let i = 0; i < times; i += 1) {
-    await page.mouse.move(width / 2, height / 2)
-    await page.mouse.down({ button })
-    await page.mouse.move(width / 2 + dx, height / 2 + dy, { steps: 2 })
-    await page.mouse.up({ button })
-  }
+  await page.mouse.move(width / 2, height / 2)
+  await page.mouse.down({ button })
+  await page.mouse.move(width / 2 + dx, height / 2 + dy, { steps: 2 })
+  await page.mouse.up({ button })
 }
 
 async function zoomOutFully(): Promise<void> {
@@ -76,6 +112,18 @@ async function getLost(): Promise<void> {
 }
 
 const homeButton = () => page.getByRole('button', { name: 'До центру' })
+
+// Without this, the tests below could pass because the city did not move at all.
+test('drags within one frame move the city like the mouse', async () => {
+  const start = await buildingPoints()
+  await drag(20, 10, 3)
+  const fast = await buildingPoints()
+  expect(difference(start, fast)).toBeGreaterThan(30)
+  await homeButton().click()
+  await expect.poll(async () => difference(start, await buildingPoints())).toBeLessThan(0.01)
+  for (let i = 0; i < 3; i += 1) await dragWithMouse(20, 10)
+  expect(difference(fast, await buildingPoints())).toBeLessThan(1)
+})
 
 for (const [direction, dx, dy] of [
   ['left', -400, 0],
