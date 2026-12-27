@@ -556,7 +556,7 @@ test('без дисків пояснює, що сталося', async () => {
 
 **Files:**
 - Create: `src/renderer/format.ts`, `src/renderer/infoPanel.ts`
-- Modify: `src/renderer/main.ts`, `src/renderer/style.css`
+- Modify: `src/renderer/main.ts`, `src/renderer/style.css`, `src/shared/config.ts`
 - Test: `tests/format.test.ts`, `e2e/hover.spec.ts`
 
 **Interfaces:**
@@ -572,7 +572,7 @@ export function createInfoPanel(root: HTMLElement): {
 }
 ```
 
-- [ ] **Step 1: Написати тести, що падають**
+- [x] **Step 1: Написати тести, що падають**
 
 ```ts
 test('розмір', () => {
@@ -592,17 +592,17 @@ test('дата', () => {
 
 `e2e/hover.spec.ts`: тека з папкою `docs & <b>` на Linux/macOS і `docs & b` на Windows. Навести мишу на `screenPointOf(id)` цієї папки й перевірити, що `#info` видимий, містить точну назву, «Розмір», «Файлів», «Створено», «Змінено». Навести на небо в кутку вікна: `#info` прихований.
 
-- [ ] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `format` не знайдено.
+- [x] **Step 2: Переконатися, що падають.** Run: `npm test`. Expected: FAIL, модуль `format` не знайдено.
 
-- [ ] **Step 3: Реалізувати**
+- [x] **Step 3: Реалізувати**
 
 - Невідомою вважається дата до 1980 року, пізніша за `nowMs` більш як на добу, або не число.
 - Рядки вікна: назва, тип, шлях, розмір, файлів, створено, змінено. Типи: `Диск`, `Район` (рівень 1), `Квартал` (глибше), `Будинок`, `Вежа: один великий файл`, `Спільний будинок`. Для `denied` додається `Немає доступу`.
 - Пошук під курсором не частіше ніж раз на кадр. Під час перетягування камери вікно сховане. Вікно не виходить за межі екрана.
 
-- [ ] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 34 passed у Vitest, усі e2e зелені.
+- [x] **Step 4: Перевірити.** Run: `npm test; npm run e2e`. Expected: 41 passed у Vitest, усі e2e зелені.
 
-- [ ] **Step 5: Commit** `git add -A; git commit -m "feat: hover info panel"`
+- [x] **Step 5: Commit** `git add -A; git commit -m "feat: hover info panel"`
 
 ---
 

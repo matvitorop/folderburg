@@ -17,6 +17,12 @@ export const config = {
   maxFootprint: 14,
   /** Each district level is raised by this much above the previous one. */
   districtThickness: 0.2,
+  /** File dates outside these limits are shown as unknown. */
+  dates: {
+    minYear: 1980,
+    /** Clocks of other computers may be slightly ahead. */
+    maxFutureMs: 86_400_000
+  },
   camera: {
     /** Tilt is measured from the vertical: 0 looks straight down. */
     minTiltDegrees: 10,

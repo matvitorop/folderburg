@@ -1,5 +1,6 @@
 import type { CitySnapshot, ScanStatus } from '../shared/types'
 import { createCityScene } from './cityScene'
+import { createInfoPanel } from './infoPanel'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')
 const statusLine = document.querySelector<HTMLElement>('#status')
@@ -7,6 +8,43 @@ if (!canvas || !statusLine) throw new Error('index.html has no #scene or #status
 
 const scene = createCityScene(canvas)
 if (new URLSearchParams(location.search).has('test')) window.cityScene = scene
+
+const infoPanel = createInfoPanel(document.body)
+/** Null while the cursor is outside the window or drags the camera. */
+let cursor: { x: number; y: number } | null = null
+let lookFrame = 0
+
+function lookUnderCursor(): void {
+  lookFrame = 0
+  const place = cursor && scene.pick(cursor.x, cursor.y)
+  scene.highlight(place)
+  if (cursor && place) infoPanel.show(place, cursor.x, cursor.y)
+  else infoPanel.hide()
+}
+
+/** The search goes through every place, so it runs at most once per frame. */
+function requestLook(): void {
+  if (lookFrame === 0) lookFrame = requestAnimationFrame(lookUnderCursor)
+}
+
+function followCursor(event: PointerEvent): void {
+  // A pressed button means that the camera is being dragged.
+  cursor = event.buttons === 0 ? { x: event.clientX, y: event.clientY } : null
+  requestLook()
+}
+
+function forgetCursor(): void {
+  cursor = null
+  requestLook()
+}
+
+canvas.addEventListener('pointermove', followCursor)
+canvas.addEventListener('pointerdown', followCursor)
+canvas.addEventListener('pointerup', followCursor)
+canvas.addEventListener('pointerleave', forgetCursor)
+canvas.addEventListener('pointercancel', forgetCursor)
+// Zooming moves the city under a cursor that stands still.
+canvas.addEventListener('wheel', requestLook, { passive: true })
 
 let hasCity = false
 let status: ScanStatus | null = null
@@ -36,6 +74,7 @@ function showStatus(next: ScanStatus | null): void {
 function showCity({ city }: CitySnapshot): void {
   if (city.buildings.length === 0) return
   scene.setCity(city)
+  requestLook()
   hasCity = true
   document.body.dataset.city = 'ready'
   showStatus(status)
