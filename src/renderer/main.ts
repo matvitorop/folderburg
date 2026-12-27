@@ -74,7 +74,8 @@ function showStatus(next: ScanStatus | null): void {
 function showCity({ city }: CitySnapshot): void {
   if (city.buildings.length === 0) return
   scene.setCity(city)
-  requestLook()
+  // Another place may now be under a cursor that stands still.
+  if (cursor) requestLook()
   hasCity = true
   document.body.dataset.city = 'ready'
   showStatus(status)
