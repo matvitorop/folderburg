@@ -114,8 +114,8 @@ export function clampTarget(target: { x: number; z: number }, area: GroundArea):
 
 **Files:** Create `.github/workflows/release.yml`.
 
-- [ ] **Step 1: Workflow `Release`** on tags `v*`, permissions `contents: write`: run the same checks as CI, compare the tag with the version in `package.json` and fail if they differ, take the matching section of `CHANGELOG.md`, and create the release with `gh release create`. No files are attached yet; the installer comes in a later stage.
-- [ ] **Step 2: Commit** `ci: create releases from tags`
+- [x] **Step 1: Workflow `Release`** on tags `v*`, permissions `contents: write`: run the same checks as CI, compare the tag with the version in `package.json` and fail if they differ, take the matching section of `CHANGELOG.md`, and create the release with `gh release create`. No files are attached yet; the installer comes in a later stage.
+- [x] **Step 2: Commit** `ci: create releases from tags`
 - [ ] **Step 3: Open a pull request into `main` and stop.** The user reads and merges it.
 - [ ] **Step 4: After the merge and a clear yes from the user**, tag `main` with `v0.1.0`, push the tag, wait for the workflow and show the link to the release.
 
