@@ -21,8 +21,6 @@ unfinished task in the newest plan in docs/superpowers/plans.
 - Write the tests first. Show them failing, then write the code.
 - Never weaken or skip a test. If a test looks wrong, ask.
 - If you need to deviate from the plan, stop and explain why.
-- If the user wants to write some code themselves, leave a stub,
-  do not hint at the solution, and stop there.
 
 ## Finishing
 1. Run typecheck, test and e2e. Show the output.
