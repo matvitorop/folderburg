@@ -4,6 +4,7 @@ import {
   Color,
   ConeGeometry,
   CylinderGeometry,
+  DoubleSide,
   Euler,
   Float32BufferAttribute,
   IcosahedronGeometry,
@@ -63,6 +64,8 @@ const UP = new Vector3(0, 1, 0)
 const NO_TURN = new Quaternion()
 /** Their edges would be visible with flat shading. */
 const ROUND: readonly Shape[] = ['cylinder', 'dome', 'ring']
+/** They have no bottom. Shadows come from the sides away from the sun, and the light would shine through these. */
+const OPEN: readonly Shape[] = ['gable', 'dome', 'arch']
 
 export function createPieces(): PieceList {
   const parts: Part[] = []
@@ -134,10 +137,13 @@ export function partMeshes(parts: Part[]): InstancedMesh<BufferGeometry, MeshLam
     const same = parts.filter((part) => part.shape === shape)
     if (same.length === 0) return []
     const material = new MeshLambertMaterial({ flatShading: !ROUND.includes(shape) })
+    if (OPEN.includes(shape)) material.shadowSide = DoubleSide
     const mesh = new InstancedMesh(geometryOf(shape), material, same.length)
     mesh.name = shape
     // Culling is not worth it: the city is almost always in view.
     mesh.frustumCulled = false
+    mesh.castShadow = true
+    mesh.receiveShadow = true
     same.forEach((part, index) => {
       mesh.setMatrixAt(index, part.matrix)
       mesh.setColorAt(index, color.set(part.color))

@@ -2,6 +2,7 @@ import type { CitySnapshot, ScanStatus } from '../shared/types'
 import { createCityScene } from './cityScene'
 import { createGlossary } from './glossary'
 import { createInfoPanel } from './infoPanel'
+import { createViewSettings } from './viewSettings'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')
 const statusLine = document.querySelector<HTMLElement>('#status')
@@ -20,7 +21,7 @@ let lookFrame = 0
 
 function lookUnderCursor(): void {
   lookFrame = 0
-  // The glossary may have opened from the keyboard over a cursor that stands still.
+  // A panel may have opened from the keyboard over a cursor that stands still.
   const overCity = cursor && document.elementFromPoint(cursor.x, cursor.y) === canvas
   const place = cursor && overCity ? scene.pick(cursor.x, cursor.y) : null
   scene.highlight(place)
@@ -53,6 +54,7 @@ canvas.addEventListener('pointercancel', forgetCursor)
 canvas.addEventListener('wheel', requestLook, { passive: true })
 
 createGlossary(requestLook)
+createViewSettings(({ shadows }) => scene.setShadows(shadows), requestLook)
 document.querySelector('#home-button')?.addEventListener('click', () => scene.goHome())
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Home') scene.goHome()

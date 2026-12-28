@@ -396,6 +396,14 @@ export const config = {
     /** Distances are from the shore. */
     boats: { port: 16, others: 5, nearest: 25, farthest: 160 }
   },
+  shadows: {
+    /** Side of the shadow map of the whole city, in pixels. */
+    mapSize: 4096,
+    /** Land around the city that also has shadows. */
+    margin: 40,
+    /** How far a surface is moved out of its own shadow, in pixels of the map: with less, walls get stripes. */
+    normalBiasPixels: 1.5
+  },
   fog: {
     /** Where the fog begins and where it hides everything, in longest sides of the map. */
     startInSides: 1,

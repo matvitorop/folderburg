@@ -75,7 +75,7 @@ export function createBuildingView(buildings: Building[], heightAt: HeightAt): B
 
   const frame = new Mesh(
     new BoxGeometry(1, 1, 1),
-    new MeshBasicMaterial({ color: HIGHLIGHT, transparent: true, opacity: 0.55, depthWrite: false })
+    new MeshBasicMaterial({ color: HIGHLIGHT, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false })
   )
   frame.matrixAutoUpdate = false
   frame.visible = false

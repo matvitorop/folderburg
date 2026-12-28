@@ -42,6 +42,8 @@ export function wallMesh(walls: Wall[]): InstancedMesh<BufferGeometry, MeshLambe
   mesh.name = 'wall'
   // Culling is not worth it: the city is almost always in view.
   mesh.frustumCulled = false
+  mesh.castShadow = true
+  mesh.receiveShadow = true
 
   const sizes = new Float32Array(walls.length * 4)
   const grids = new Float32Array(walls.length * 3)

@@ -18,7 +18,7 @@ body {
   top: 16px;
   left: 16px;
   /* Leaves room for the buttons in the opposite corner. */
-  max-width: calc(100vw - 510px);
+  max-width: calc(100vw - 620px);
   padding: 8px 12px;
   border-radius: 6px;
   background: rgb(255 255 255 / 85%);
@@ -123,10 +123,22 @@ button svg {
 }
 
 /* No room next to the buttons: the status goes under them. */
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   #status {
     top: 60px;
     max-width: calc(100vw - 56px);
+  }
+}
+
+/* No room for the words either. They stay for screen readers. */
+@media (max-width: 640px) {
+  #tools span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -175,14 +187,36 @@ button svg {
   background: #275678;
 }
 
+#view {
+  width: 200px;
+}
+
+#view label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 14px;
+  cursor: pointer;
+}
+
+#view input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2f6690;
+}
+
 #glossary {
+  width: min(340px, calc(100vw - 32px));
+}
+
+.panel {
   position: fixed;
   top: 60px;
   right: 16px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(340px, calc(100vw - 32px));
   max-height: calc(100vh - 76px);
   border-radius: 6px;
   background: rgb(255 255 255 / 94%);
@@ -192,23 +226,23 @@ button svg {
   line-height: 1.4;
 }
 
-#glossary[hidden] {
+.panel[hidden] {
   display: none;
 }
 
-#glossary header {
+.panel header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 8px 4px 14px;
 }
 
-#glossary h2 {
+.panel h2 {
   margin: 0;
   font-size: 15px;
 }
 
-#glossary-close {
+.panel header button {
   padding: 6px;
   background: none;
 }

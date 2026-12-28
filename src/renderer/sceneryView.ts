@@ -16,7 +16,7 @@ import { createScenery, type HeightAt, type Scenery } from '../core/ground'
 import { config } from '../shared/config'
 import type { City } from '../shared/types'
 
-const CROWNS = ['#5f8f3e', '#517f38', '#6f9c48', '#466f33']
+const CROWNS = ['#588539', '#4b7634', '#679143', '#41672f']
 const TRUNK = '#7a5f45'
 const STONE = '#cfc6b6'
 const DARK_STONE = '#a89f90'
@@ -79,6 +79,8 @@ function piecesMesh(geometry: BufferGeometry, pieces: Piece[]): InstancedMesh<Bu
   const mesh = new InstancedMesh(geometry, new MeshLambertMaterial({ flatShading: true }), pieces.length)
   // Culling is not worth it: the city is almost always in view.
   mesh.frustumCulled = false
+  mesh.castShadow = true
+  mesh.receiveShadow = true
   const matrix = new Matrix4()
   const rotation = new Quaternion()
   const color = new Color()

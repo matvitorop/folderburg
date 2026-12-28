@@ -229,11 +229,11 @@ export const house: Model; export const skyscraper: Model; export const lockedHo
 
 **Files:** Create `src/renderer/viewSettings.ts`, `e2e/settings.spec.ts`. Modify `src/renderer/cityScene.ts`, `src/renderer/groundView.ts`, `src/renderer/sceneryView.ts`, `src/renderer/index.html`, `src/renderer/main.ts`, `src/renderer/style.css`.
 
-- [ ] **Step 1: Write failing e2e tests:** the button `Вигляд` opens a panel with the switch `Тіні`, on by default; switching changes the picture; the choice is kept after a restart; `Escape` closes the panel.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** ACES tone mapping, exposure 1.12; sky light `#eaf1f5`/`#9a8a6c` 1.75; sun `#ffe2b8` 3.0 from the west. One shadow map of 4096 over the city, drawn **once** after `setCity` or a switch (`shadowMap.autoUpdate = false`), so shadows cost nothing while the camera moves. Buildings, trees, bridges and the ground receive shadows. Check that street and water colors still look right under tone mapping. The choice is stored with `localStorage` inside `try/catch`. The panel has room for more switches: the next stage adds weather there.
-- [ ] **Step 4: Run everything; compare `city-near.png` with the reference.** No stripes on walls, no gap between a house and its shadow.
-- [ ] **Step 5: Commit** `feat: warm light and shadows`
+- [x] **Step 1: Write failing e2e tests:** the button `Вигляд` opens a panel with the switch `Тіні`, on by default; switching changes the picture; the choice is kept after a restart; `Escape` closes the panel.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** ACES tone mapping, exposure 1.12; sky light `#eaf1f5`/`#9a8a6c` 1.75; sun `#ffe2b8` 3.0 from the west. One shadow map of 4096 over the city, drawn **once** after `setCity` or a switch (`shadowMap.autoUpdate = false`), so shadows cost nothing while the camera moves. Buildings, trees, bridges and the ground receive shadows. Check that street and water colors still look right under tone mapping. The choice is stored with `localStorage` inside `try/catch`. The panel has room for more switches: the next stage adds weather there.
+- [x] **Step 4: Run everything; compare `city-near.png` with the reference.** No stripes on walls, no gap between a house and its shadow.
+- [x] **Step 5: Commit** `feat: warm light and shadows`
 
 ---
 

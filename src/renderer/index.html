@@ -9,27 +9,43 @@
     <canvas id="scene"></canvas>
     <div id="status" role="status"></div>
     <div id="tools">
-      <button id="home-button" type="button">
+      <button id="home-button" type="button" title="До центру">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="8" cy="8" r="6.5" />
           <path d="M10.8 5.2L9.2 9.2L5.2 10.8L6.8 6.8z" />
         </svg>
-        До центру
+        <span>До центру</span>
       </button>
-      <button id="rebuild-button" type="button" aria-haspopup="dialog" disabled>
+      <button id="rebuild-button" type="button" title="Перебудувати місто" aria-haspopup="dialog" disabled>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.7M13.5 2v3.7H9.8" />
         </svg>
-        Перебудувати місто
+        <span>Перебудувати місто</span>
       </button>
-      <button id="glossary-button" type="button" aria-expanded="false" aria-controls="glossary">
+      <button id="view-button" type="button" title="Вигляд" aria-expanded="false" aria-controls="view">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="3" />
+          <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13" />
+        </svg>
+        <span>Вигляд</span>
+      </button>
+      <button id="glossary-button" title="Глосарій" type="button" aria-expanded="false" aria-controls="glossary">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 7.5h5M5.5 10.5h5" />
         </svg>
-        Глосарій
+        <span>Глосарій</span>
       </button>
     </div>
-    <section id="glossary" aria-labelledby="glossary-title" hidden>
+    <section id="view" class="panel" aria-labelledby="view-title" hidden>
+      <header>
+        <h2 id="view-title">Вигляд</h2>
+        <button id="view-close" type="button" aria-label="Закрити">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+        </button>
+      </header>
+      <label><input id="shadows-switch" type="checkbox" role="switch" checked />Тіні</label>
+    </section>
+    <section id="glossary" class="panel" aria-labelledby="glossary-title" hidden>
       <header>
         <h2 id="glossary-title">Глосарій</h2>
         <button id="glossary-close" type="button" aria-label="Закрити">

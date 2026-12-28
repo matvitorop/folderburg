@@ -1,26 +1,11 @@
 import { terms, type Term } from '../shared/terms'
 import { termColors } from './cityScene'
+import { connectPanel, find } from './panel'
 
 /** Fills the panel from index.html and connects its buttons. */
 export function createGlossary(onToggle: () => void): void {
-  const button = find('#glossary-button')
-  const panel = find('#glossary')
-  const closeButton = find('#glossary-close')
   find('#glossary-terms').append(...terms.flatMap(entryOf))
-
-  function setOpen(open: boolean): void {
-    // A hidden element loses the focus, and the keyboard would start from the top again.
-    if (!open && panel.contains(document.activeElement)) button.focus()
-    panel.hidden = !open
-    button.setAttribute('aria-expanded', String(open))
-    onToggle()
-  }
-
-  button.addEventListener('click', () => setOpen(panel.hidden !== false))
-  closeButton.addEventListener('click', () => setOpen(false))
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !panel.hidden) setOpen(false)
-  })
+  connectPanel({ button: '#glossary-button', panel: '#glossary', closeButton: '#glossary-close' }, onToggle)
 }
 
 function entryOf(term: Term): HTMLElement[] {
@@ -46,10 +31,4 @@ export function termLabel({ name, real }: Term): (string | HTMLElement)[] {
   realName.className = 'real'
   realName.textContent = ` · ${real}`
   return [name, realName]
-}
-
-function find(selector: string): HTMLElement {
-  const element = document.querySelector<HTMLElement>(selector)
-  if (!element) throw new Error(`index.html has no ${selector}`)
-  return element
 }
