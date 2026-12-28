@@ -402,7 +402,7 @@ export const config = {
     /** Land around the city that also has shadows. */
     margin: 40,
     /** How far a surface is moved out of its own shadow, in pixels of the map: with less, walls get stripes. */
-    normalBiasPixels: 1.5
+    normalBiasPixels: 3
   },
   fog: {
     /** Where the fog begins and where it hides everything, in longest sides of the map. */
