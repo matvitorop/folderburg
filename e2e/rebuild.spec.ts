@@ -157,7 +157,10 @@ test('a second request during a rebuild is ignored', async () => {
   await page.evaluate(async () => {
     const seen: string[] = []
     Object.assign(window, { seen })
-    window.cityApi.onStatus(({ state }) => seen.push(state))
+    window.cityApi.onStatus((status) => {
+      // Every scan begins without progress; the messages that follow do not matter here.
+      if (status.state !== 'scanning' || !status.progress) seen.push(status.state)
+    })
     await Promise.all([window.cityApi.rebuild(), window.cityApi.rebuild()])
   })
   // The last status may arrive after the answer. A second scan would add its own statuses.

@@ -166,7 +166,7 @@ function driveWith(folders: MadeFolder[], isSystem = false): ScannedVolume {
     Object.assign(folder, { ownFileCount: files, ownSize: size, modifiedMs, hasGit })
   }
   recount(tree)
-  return { volume: { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem }, tree }
+  return { volume: { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem, usedBytes: 0 }, tree }
 }
 
 const pathsOf = ({ buildings }: City, special: SpecialId): string[] =>

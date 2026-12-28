@@ -10,7 +10,7 @@ import { loadDesign, saveDesign } from './designStore'
 import { findKnownFolders, knownFoldersIn } from './knownFolders'
 import type { WorkerInput, WorkerMessage } from './scan/worker'
 import createWorker from './scan/worker?nodeWorker'
-import { listVolumes } from './volumes'
+import { listVolumes, usedBytesOf } from './volumes'
 
 // Only for tests: a made-up disk, a temporary folder instead of userData and a fixed seed.
 const testRoot = process.env.DISK_CITY_ROOT
@@ -72,7 +72,10 @@ function setStatus(next: ScanStatus): void {
 }
 
 async function volumesToScan(): Promise<Volume[]> {
-  if (testRoot) return [{ id: 'TEST', root: testRoot, label: 'Тестовий диск', kind: 'fixed', isSystem: false }]
+  if (testRoot) {
+    const usedBytes = await usedBytesOf(testRoot)
+    return [{ id: 'TEST', root: testRoot, label: 'Тестовий диск', kind: 'fixed', isSystem: false, usedBytes }]
+  }
   return (await listVolumes()).filter((volume) => volume.kind === 'fixed')
 }
 
@@ -129,6 +132,8 @@ async function refreshCity(plan: CityPlan): Promise<void> {
 async function rebuildCity(): Promise<void> {
   if (status.state === 'scanning') return
   setStatus({ state: 'scanning', progress: null })
+  // There is no city to rebuild: the user tries again after a failure, and a saved design keeps its places.
+  if (!snapshot && design) return refreshCity({ design })
   const { style } = design?.land.site ?? snapshot?.city.site ?? {}
   await refreshCity({ seed: newSeed(), previousStyle: style })
 }

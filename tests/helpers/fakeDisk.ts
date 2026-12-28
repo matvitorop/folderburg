@@ -70,7 +70,7 @@ export function makeTree(count: number, root = 'C:\\', chainShare = 0.5): Folder
 export function makeDisk(id: string, letter: string, folders: number, chainShare?: number): ScannedVolume {
   const root = `${letter}:\\`
   return {
-    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed', isSystem: false },
+    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed', isSystem: false, usedBytes: 0 },
     tree: makeTree(folders, root, chainShare)
   }
 }
@@ -83,5 +83,5 @@ export function makeSystemDisk(id: string, folders: number, chainShare?: number)
     tree.children.push({ ...makeTree(Math.round(folders * share), `C:\\${name}`, chainShare), name })
   }
   recount(tree)
-  return { volume: { id, root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true }, tree }
+  return { volume: { id, root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true, usedBytes: 0 }, tree }
 }

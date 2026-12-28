@@ -11,8 +11,6 @@ export interface ScanFs {
   lstatSync(path: string): Stats
 }
 
-const PROGRESS_EVERY = 1000
-
 const diskFs: ScanFs = {
   readdirSync: (path) => readdirSync(path, { withFileTypes: true }),
   lstatSync: (path) => lstatSync(path)
@@ -24,13 +22,14 @@ export function scanVolume(
   options: {
     fs?: ScanFs
     towerBytes?: number
-    /** Called every 1000 folders. */
-    onProgress?: (folders: number, files: number) => void
+    /** Called every config.progress.everyFolders folders and at the end, with the totals so far. */
+    onProgress?: (folders: number, files: number, bytes: number) => void
   } = {}
 ): FolderNode {
   const { fs = diskFs, towerBytes = config.towerBytes, onProgress } = options
   let folders = 0
   let files = 0
+  let bytes = 0
 
   function statOrNull(path: string): Stats | null {
     try {
@@ -86,6 +85,7 @@ export function scanVolume(
       } else if (entryStats.isFile()) {
         const { size, birthtimeMs: createdMs, mtimeMs: modifiedMs } = entryStats
         files += 1
+        bytes += size
         node.size += size
         node.fileCount += 1
         if (isLibrary(entry.name)) node.hasLibrary = true
@@ -104,10 +104,12 @@ export function scanVolume(
     if (node.fileCount > 0) node.modifiedMs = newestFileMs
 
     folders += 1
-    if (folders % PROGRESS_EVERY === 0) onProgress?.(folders, files)
+    if (folders % config.progress.everyFolders === 0) onProgress?.(folders, files, bytes)
     return node
   }
 
   // For a drive root ("C:\") basename is empty.
-  return scanFolder(root, basename(root) || root, statOrNull(root))
+  const tree = scanFolder(root, basename(root) || root, statOrNull(root))
+  onProgress?.(folders, files, bytes)
+  return tree
 }

@@ -55,7 +55,7 @@ function folder(name: string, options: FolderOptions = {}): MakeFolder {
 
 function disk(options: FolderOptions, root = 'C:\\'): ScannedVolume {
   return {
-    volume: { id: 'AAAA1111', root, label: `Диск ${root.slice(0, 2)}`, kind: 'fixed', isSystem: false },
+    volume: { id: 'AAAA1111', root, label: `Диск ${root.slice(0, 2)}`, kind: 'fixed', isSystem: false, usedBytes: 0 },
     tree: makeNode(root, root, options)
   }
 }

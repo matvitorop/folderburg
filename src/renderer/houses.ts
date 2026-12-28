@@ -18,10 +18,10 @@ export interface ModelInput {
 /** Stands on y = 0, its front looks to -z. */
 export type Model = (pieces: Pieces, input: ModelInput) => void
 
-const WALL = [
+export const WALL = [
   '#efe3cc', '#e6cfa6', '#e9b999', '#d99c7f', '#f2ead9', '#c9d3cf', '#d9dfe0', '#e8c7b4', '#b7c6c9', '#f0d9a8'
 ] as const
-const TILE = ['#b9573c', '#c56a47', '#a34a36', '#8f4a3a', '#c98a4b', '#6f7f86', '#7d5a4a'] as const
+export const TILE = ['#b9573c', '#c56a47', '#a34a36', '#8f4a3a', '#c98a4b', '#6f7f86', '#7d5a4a'] as const
 const BLOCK_WALL = ['#cdd5d6', '#e3ddd0', '#b9c7cd', '#d8c4b0'] as const
 const CHIMNEY = '#8d5a48'
 const CORNICE = '#f1eadb'

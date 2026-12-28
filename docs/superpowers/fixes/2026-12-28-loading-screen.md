@@ -31,10 +31,10 @@ The screen is shown only when there is no city to show: on the first start or wh
 | Privacy | `Читаю лише назви, розміри й дати. Вміст файлів не відкриваю.` |
 | Failure | `Не вдалося знайти жодного диска` and the button `Спробувати ще раз`, which calls `cityApi.rebuild()` |
 
-- [ ] **Step 1: Write failing tests.** `shareOf`: half of the bytes → 0.5; more bytes than used → 0.99; unknown size → grows slowly with the number of folders, never above 0.9; never less than `previous`. e2e: the first start shows the screen, then the city fades in and the screen is gone; the second start never shows it; a rebuild never shows it; a missing disk shows the failure and the button works after the folder is created; the counter is announced to screen readers at most every 10 seconds.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement.** Plain HTML and CSS, not the 3D scene, so it is there at once. Hide the buttons that need a city. Progress messages at most 10 per second. With reduced motion houses appear without rising.
-- [ ] **Step 4: Run everything, look at a screenshot** at 40% and in a window 800 × 600.
-- [ ] **Step 5: Commit** `feat: loading screen for the first start`
+- [x] **Step 1: Write failing tests.** `shareOf`: half of the bytes → 0.5; more bytes than used → 0.99; unknown size → grows slowly with the number of folders, never above 0.9; never less than `previous`. e2e: the first start shows the screen, then the city fades in and the screen is gone; the second start never shows it; a rebuild never shows it; a missing disk shows the failure and the button works after the folder is created; the counter is announced to screen readers at most every 10 seconds.
+- [x] **Step 2: Run, see them fail. Step 3: Implement.** Plain HTML and CSS, not the 3D scene, so it is there at once. Hide the buttons that need a city. Progress messages at most 10 per second. With reduced motion houses appear without rising.
+- [x] **Step 4: Run everything, look at a screenshot** at 40% and in a window 800 × 600.
+- [x] **Step 5: Commit** `feat: loading screen for the first start`
 
 ## Check by hand
 

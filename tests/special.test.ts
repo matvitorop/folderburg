@@ -7,8 +7,8 @@ import type { FolderNode, KindCounts, SpecialId, Volume } from '../src/shared/ty
 
 const HOME = 'C:\\Users\\me'
 
-const systemDrive: Volume = { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem: true }
-const dataDrive: Volume = { id: 'BBBB2222', root: 'D:\\', label: 'D:', kind: 'fixed', isSystem: false }
+const systemDrive: Volume = { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem: true, usedBytes: 0 }
+const dataDrive: Volume = { id: 'BBBB2222', root: 'D:\\', label: 'D:', kind: 'fixed', isSystem: false, usedBytes: 0 }
 
 const onSystem: Surroundings = {
   volume: systemDrive,

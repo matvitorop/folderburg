@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - In a new city a special place is as large as its folder deserves: under 100 MB and under 2 GB its lot and its model are smaller. An antivirus, browser, messenger, developer tool or cache under 50 MB is an ordinary house.
 - There are three different gardens: with flower beds and a greenhouse, an orchard, and a park with a pond and a pavilion.
 - In a new city the town hall stands in the middle of its bank, not at the edge of the city.
+- The first start shows what is happening: a row of houses that grows with the scan, how much is done, the state of every drive, and the number of folders and files. If no drive is found, a button tries again.
 
 ## [0.2.0] - 2026-12-27
 

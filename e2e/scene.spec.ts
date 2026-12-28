@@ -78,7 +78,7 @@ function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' |
 
 const scanning: ScanStatus = {
   state: 'scanning',
-  progress: { volumeLabel: 'Система (C:)', folders: 12_000, files: 90_000 }
+  progress: { volumes: [{ label: 'Система (C:)', state: 'scanning' }], folders: 12_000, files: 90_000, share: 0.3 }
 }
 
 test('shows the city, and zooming in changes the picture', async () => {
@@ -131,14 +131,17 @@ for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
 
 test('explains what happened when there are no disks', async () => {
   const page = await open(join(sandbox.disk, 'missing'))
-  await expect(page.locator('#status')).toHaveText('Не вдалося знайти жодного диска')
+  await expect(page.locator('#loading')).toContainText('Не вдалося знайти жодного диска', { useInnerText: true })
+  await expect(page.locator('#status')).toHaveText('')
 })
 
 test('shows scan progress while there is no city yet', async () => {
   const page = await open(sandbox.emptyDisk)
-  await expect(page.locator('#status')).toHaveText('Не вдалося знайти жодного диска')
+  await expect(page.locator('#loading')).toContainText('Не вдалося знайти жодного диска', { useInnerText: true })
   await send(channels.status, scanning)
-  await expect(page.locator('#status')).toHaveText('Досліджую Система (C:): 12 000 папок')
+  await expect(page.locator('#loading')).toContainText('12 000 папок · 90 000 файлів')
+  await expect(page.locator('#loading')).not.toContainText('Не вдалося', { useInnerText: true })
+  await expect(page.locator('#status')).toHaveText('')
 })
 
 test('says that the visible city is being updated', async () => {

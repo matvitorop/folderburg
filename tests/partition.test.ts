@@ -40,7 +40,7 @@ function folder(path: string, options: FolderOptions = {}, children: FolderNode[
 }
 
 function drive(tree: FolderNode, isSystem = true): ScannedVolume {
-  const volume = { id: 'AAAA1111', root: 'C:\\', label: 'Система (C:)', kind: 'fixed' as const, isSystem }
+  const volume = { id: 'AAAA1111', root: 'C:\\', label: 'Система (C:)', kind: 'fixed' as const, isSystem, usedBytes: 0 }
   return { volume, tree }
 }
 

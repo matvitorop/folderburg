@@ -468,6 +468,26 @@ export const config = {
     /** Distances are from the shore. */
     boats: { port: 16, others: 5, nearest: 25, farthest: 160 }
   },
+  progress: {
+    /** The scanner reports after this many folders. */
+    everyFolders: 100,
+    /** Messages to the window are at least this far apart, except when the next drive begins. */
+    minIntervalMs: 100,
+    /** The end is only when the city is there. */
+    maxShare: 0.99,
+    /** When the size of a drive is unknown, every report takes this part of the way to `maxUnknownShare`. */
+    maxUnknownShare: 0.9,
+    unknownStep: 0.0005
+  },
+  loading: {
+    houses: 24,
+    /** A house rises for every this many percent. */
+    percentPerHouse: 4,
+    /** Screen readers hear the counter at most this often. */
+    announceEveryMs: 10_000,
+    /** How long the screen gives way to the city. */
+    fadeMs: 700
+  },
   shadows: {
     /** Side of the shadow map of the whole city, in pixels. */
     mapSize: 4096,

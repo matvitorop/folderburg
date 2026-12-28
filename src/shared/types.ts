@@ -48,6 +48,8 @@ export interface Volume {
   kind: 'fixed' | 'removable'
   /** Windows runs from this drive. */
   isSystem: boolean
+  /** 0 when it is unknown. */
+  usedBytes: number
 }
 
 /** Folders whose place is known to the system: they can be moved or have a localized name. */
@@ -222,9 +224,12 @@ export interface CitySnapshot {
 }
 
 export interface ScanProgress {
-  volumeLabel: string
+  volumes: { label: string; state: 'waiting' | 'scanning' | 'done' }[]
+  /** Over all drives. */
   folders: number
   files: number
+  /** How much is done: from 0 to 0.99, never goes down. */
+  share: number
 }
 
 export type ScanStatus =
