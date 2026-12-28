@@ -25,6 +25,10 @@ The first launch of this version scans the drives again before it shows the city
 - The city has warm sunlight and shadows.
 - In a narrow window the buttons show only their icons.
 
+### Fixed
+
+- When a scan crashed, the app could look as if it were still scanning, and the city could not be rebuilt until a restart.
+
 ## [0.2.0] - 2026-12-27
 
 The shape of a city: streets, a river, the sea and hills. The first launch of this version scans the drives and builds a new city.

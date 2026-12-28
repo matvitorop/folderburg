@@ -8,7 +8,8 @@ import type { City, CityDesign, CitySnapshot, KnownFolders, ScanStatus, Volume }
 import { loadCity, saveCity } from './cityStore'
 import { loadDesign, saveDesign } from './designStore'
 import { findKnownFolders, knownFoldersIn } from './knownFolders'
-import type { WorkerInput, WorkerMessage } from './scan/worker'
+import { followScan } from './scan/followScan'
+import type { WorkerInput } from './scan/worker'
 import createWorker from './scan/worker?nodeWorker'
 import { listVolumes, usedBytesOf } from './volumes'
 
@@ -83,22 +84,14 @@ function knownFolders(): KnownFolders {
   return testRoot ? knownFoldersIn(testRoot) : findKnownFolders((name) => app.getPath(name), process.env)
 }
 
-/** Resolves with the city, or rejects if the background thread died before finishing. */
 function scanInBackground(input: WorkerInput): Promise<{ city: City; design: CityDesign }> {
-  return new Promise((resolve, reject) => {
-    const thread = createWorker({ workerData: input })
-    worker = thread
-    thread.on('message', (message: WorkerMessage) => {
-      if (message.type === 'city') resolve(message)
-      else setStatus({ state: 'scanning', progress: message.progress })
-    })
-    thread.on('error', reject)
-    thread.on('exit', () => {
-      // A rebuild may have started the next one already.
-      if (worker === thread) worker = null
-      reject(new Error('The scan stopped before it finished'))
-    })
+  const thread = createWorker({ workerData: input })
+  worker = thread
+  thread.on('exit', () => {
+    // A rebuild may have started the next one already.
+    if (worker === thread) worker = null
   })
+  return followScan(thread, (progress) => setStatus({ state: 'scanning', progress }))
 }
 
 async function refreshCity(plan: CityPlan): Promise<void> {
