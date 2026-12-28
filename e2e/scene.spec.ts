@@ -47,7 +47,7 @@ function screenPointOf(page: Page, id: string): Promise<{ x: number; y: number }
 }
 
 /** The pixels of two screenshots, compared or counted in the window: Node has no PNG decoder. */
-function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' | 'trees'): Promise<number> {
+function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' | 'trees' | 'roofs'): Promise<number> {
   return page.evaluate(
     async ({ encoded, what }) => {
       const pictures = await Promise.all(
@@ -66,6 +66,8 @@ function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' |
         if (what === 'water') count += a![i + 2]! - a![i]! > 45 ? 1 : 0
         // Trees are the only dark green: grass and parks are light.
         else if (what === 'trees') count += a![i + 1]! < 120 && a![i + 1]! - Math.max(a![i]!, a![i + 2]!) > 15 ? 1 : 0
+        // Tiles are much more red than blue; walls, streets and sand are pale.
+        else if (what === 'roofs') count += a![i]! - a![i + 2]! > 80 ? 1 : 0
         else count += [0, 1, 2].some((channel) => a![i + channel] !== b![i + channel]) ? 1 : 0
       }
       return count / (a!.length / 4)
@@ -122,7 +124,8 @@ for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
     await page.mouse.move(760, 330, { steps: 3 })
     await page.mouse.up({ button: 'right' })
     await page.mouse.move(2, 2)
-    await page.screenshot({ path: `test-results/city-${style}-near.png` })
+    const near = await page.screenshot({ path: `test-results/city-${style}-near.png` })
+    expect(await shareOfPixels(page, [near], 'roofs')).toBeGreaterThan(0.005)
   })
 }
 

@@ -202,12 +202,12 @@ export const house: Model; export const skyscraper: Model; export const lockedHo
 
 **Look:** height under 15: tile roof (gable or pyramid), chimney on two of three; 15–24: cornice and a low roof; above: two steps, flat roof, antenna. Colors from `WALL` and `TILE` in the reference, chosen by `hashOf(id)`. The lowest wall is 2.3 high. **Windows:** the share of lit-up places in the grid is `min(1, 0.25 + files / places)`, so a building with few files has few windows. The skyscraper is glass with a golden top. Dormitories and suburbs are houses too.
 
-- [ ] **Step 1: Write failing tests.** Unit, without a window: the same input gives the same pieces; every piece of `house` stays inside its lot plus 8% for the eaves; walls reach 3 units into the ground. e2e: hovering finds the same buildings as before; the highlight is visible and disappears; `roofOf` is the top of the wall.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement.** Picking uses one hidden `InstancedMesh` of plain boxes, as today, so models never change what the cursor finds. The highlight is a slightly larger transparent box in `#e0a030`. In the window shader pass the per-instance values as `flat` varyings: interpolated ones make windows flicker. Windows fade into the average color far away.
+- [x] **Step 1: Write failing tests.** Unit, without a window: the same input gives the same pieces; every piece of `house` stays inside its lot plus 8% for the eaves; walls reach 3 units into the ground. e2e: hovering finds the same buildings as before; the highlight is visible and disappears; `roofOf` is the top of the wall.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement.** Picking uses one hidden `InstancedMesh` of plain boxes, as today, so models never change what the cursor finds. The highlight is a slightly larger transparent box in `#e0a030`. In the window shader pass the per-instance values as `flat` varyings: interpolated ones make windows flicker. Windows fade into the average color far away.
   At most 12 draw calls for all buildings together.
-- [ ] **Step 4: Run everything, open the screenshots:** no flicker, no roof floating on a slope, doors at the street.
-- [ ] **Step 5: Commit** `feat: houses with roofs and windows`
+- [x] **Step 4: Run everything, open the screenshots:** no flicker, no roof floating on a slope, doors at the street.
+- [x] **Step 5: Commit** `feat: houses with roofs and windows`
 
 ---
 

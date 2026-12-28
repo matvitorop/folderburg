@@ -1,9 +1,10 @@
 import {
   BoxGeometry,
-  Color,
+  Group,
   InstancedMesh,
   Matrix4,
-  MeshLambertMaterial,
+  Mesh,
+  MeshBasicMaterial,
   Quaternion,
   Vector3,
   type Object3D,
@@ -13,13 +14,14 @@ import type { HeightAt } from '../core/ground'
 import { hashOf } from '../core/random'
 import { config } from '../shared/config'
 import type { Building } from '../shared/types'
+import { house, lockedHouse, skyscraper, wallTop, type Model } from './houses'
+import { createPieces, partMeshes } from './shapes'
+import { wallMesh } from './walls'
 
-export const buildingColors = {
-  ordinary: ['#d8cfc0', '#c9b8a2', '#bfc4c6', '#a9b2b8'],
-  tower: '#6f7f8f',
-  denied: '#5a5a5a'
-} as const
 const HIGHLIGHT = '#e0a030'
+/** The highlight is this much larger than the walls. */
+const HIGHLIGHT_MARGIN = 0.4
+const UP = new Vector3(0, 1, 0)
 
 export interface BuildingView {
   object: Object3D
@@ -27,75 +29,86 @@ export interface BuildingView {
   hit(raycaster: Raycaster): { building: Building; distance: number } | null
   /** Null removes the highlight. */
   highlight(id: string | null): void
-  /** The middle of the roof. */
+  /** The middle of the top of the walls. */
   roofOf(id: string): Vector3 | null
   dispose(): void
 }
 
-/** One mesh for all buildings; every building is an instance of the same box. */
+/** Models made of shared shapes: one mesh for all walls and one for every shape. */
 export function createBuildingView(buildings: Building[], heightAt: HeightAt): BuildingView {
-  const geometry = new BoxGeometry(1, 1, 1)
-  const material = new MeshLambertMaterial()
-  const mesh = new InstancedMesh(geometry, material, buildings.length)
-  // Culling is not worth it: the city is almost always in view.
-  mesh.frustumCulled = false
-
-  const indexes = new Map(buildings.map(({ id }, index) => [id, index]))
-  const { foundation } = config.ground
-  const matrix = new Matrix4()
-  const rotation = new Quaternion()
-  const up = new Vector3(0, 1, 0)
-  buildings.forEach((building, index) => {
-    const { lot, height } = building
-    // Lots turn from +x towards +z, three.js turns the other way.
-    rotation.setFromAxisAngle(up, -lot.turn)
-    const middle = heightAt(lot.x, lot.z) + (height - foundation) / 2
-    const size = new Vector3(lot.width, height + foundation, lot.depth)
-    mesh.setMatrixAt(index, matrix.compose(new Vector3(lot.x, middle, lot.z), rotation, size))
-    mesh.setColorAt(index, new Color(colorOf(building)))
-  })
-
-  let highlighted: number | null = null
-  function paint(index: number, color: string): void {
-    mesh.setColorAt(index, new Color(color))
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  const pieces = createPieces()
+  for (const building of buildings) {
+    const { id, lot, front, height, windows } = building
+    // A model looks to -z, and its width is across that direction.
+    pieces.moveTo([lot.x, heightAt(lot.x, lot.z), lot.z], front + Math.PI / 2)
+    const isTurned = Math.abs(Math.cos(front - lot.turn)) > 0.5
+    const [width, depth] = isTurned ? [lot.depth, lot.width] : [lot.width, lot.depth]
+    modelOf(building)(pieces, { width, depth, height, files: windows, seed: hashOf(id) })
   }
+  const models = [wallMesh(pieces.walls), ...partMeshes(pieces.parts)]
+
+  // The cursor looks for plain boxes, so the shape of a model never changes what it finds.
+  const targets = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), buildings.length)
+  buildings.forEach((building, index) => targets.setMatrixAt(index, boxAround(building, heightAt, 0)))
+  targets.visible = false
+
+  const frame = new Mesh(
+    new BoxGeometry(1, 1, 1),
+    new MeshBasicMaterial({ color: HIGHLIGHT, transparent: true, opacity: 0.55, depthWrite: false })
+  )
+  frame.matrixAutoUpdate = false
+  frame.visible = false
+
+  const object = new Group()
+  object.add(...models, targets, frame)
+  const byId = new Map(buildings.map((building) => [building.id, building]))
 
   return {
-    object: mesh,
+    object,
 
     hit(raycaster) {
-      const [hit] = raycaster.intersectObject(mesh)
+      const [hit] = raycaster.intersectObject(targets)
       const building = hit?.instanceId === undefined ? undefined : buildings[hit.instanceId]
       return hit && building ? { building, distance: hit.distance } : null
     },
 
     highlight(id) {
-      const next = id === null ? null : (indexes.get(id) ?? null)
-      if (next === highlighted) return
-      if (highlighted !== null) paint(highlighted, colorOf(buildings[highlighted]!))
-      if (next !== null) paint(next, HIGHLIGHT)
-      highlighted = next
+      const building = id === null ? undefined : byId.get(id)
+      frame.visible = building !== undefined
+      if (!building) return
+      frame.matrix.copy(boxAround(building, heightAt, HIGHLIGHT_MARGIN))
+      frame.matrixWorldNeedsUpdate = true
     },
 
     roofOf(id) {
-      const building = buildings[indexes.get(id) ?? -1]
+      const building = byId.get(id)
       if (!building) return null
       const { lot, height } = building
-      return new Vector3(lot.x, heightAt(lot.x, lot.z) + height, lot.z)
+      return new Vector3(lot.x, heightAt(lot.x, lot.z) + wallTop(height), lot.z)
     },
 
     dispose() {
-      mesh.dispose()
-      geometry.dispose()
-      material.dispose()
+      for (const mesh of [...models, targets]) mesh.dispose()
+      for (const { geometry, material } of [...models, targets, frame]) {
+        geometry.dispose()
+        material.dispose()
+      }
     }
   }
 }
 
-function colorOf({ id, kind, info }: Building): string {
-  if (info.denied) return buildingColors.denied
-  if (kind === 'tower') return buildingColors.tower
-  // The color depends only on the id, so it stays the same after every scan.
-  return buildingColors.ordinary[hashOf(id) % buildingColors.ordinary.length]!
+function modelOf({ kind, info }: Building): Model {
+  if (info.denied) return lockedHouse
+  return kind === 'tower' ? skyscraper : house
+}
+
+/** From a cube of size 1 to the walls of a building, larger by the margin on every side. */
+function boxAround({ lot, height }: Building, heightAt: HeightAt, margin: number): Matrix4 {
+  const { foundation } = config.ground
+  const top = wallTop(height)
+  const middle = heightAt(lot.x, lot.z) + (top - foundation) / 2
+  const size = new Vector3(lot.width, top + foundation, lot.depth).addScalar(2 * margin)
+  // Lots turn from +x towards +z, three.js turns the other way.
+  const rotation = new Quaternion().setFromAxisAngle(UP, -lot.turn)
+  return new Matrix4().compose(new Vector3(lot.x, middle, lot.z), rotation, size)
 }

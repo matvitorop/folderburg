@@ -17,9 +17,10 @@ import { centerOf, contains, type Point } from '../core/geometry'
 import { config } from '../shared/config'
 import type { TermId } from '../shared/terms'
 import type { Building, City, District } from '../shared/types'
-import { buildingColors, createBuildingView, type BuildingView } from './buildingView'
+import { createBuildingView, type BuildingView } from './buildingView'
 import { clampTarget, distanceLimits, heightAbove, type GroundArea } from './cameraLimits'
 import { createGroundView, groundColors, type GroundView } from './groundView'
+import { houseColors } from './houses'
 import { createSceneryView, type SceneryView } from './sceneryView'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
@@ -54,17 +55,17 @@ const SKY = '#cfe3ee'
 /** Every district is streets with lawns between them. */
 const LAND = [groundColors.street, groundColors.lawn]
 
-/** The colors in which the scene draws each kind of place; an ordinary building has one of several. */
+/** The colors in which the scene draws each kind of place; an ordinary building has some of these. */
 export const termColors: Record<TermId, readonly string[]> = {
   city: [groundColors.grass, groundColors.water],
   okruh: LAND,
   district: LAND,
   quarter: LAND,
-  building: buildingColors.ordinary,
-  skyscraper: [buildingColors.tower],
-  dormitory: buildingColors.ordinary,
-  suburb: buildingColors.ordinary,
-  locked: [buildingColors.denied]
+  building: houseColors.house,
+  skyscraper: houseColors.skyscraper,
+  dormitory: houseColors.house,
+  suburb: houseColors.house,
+  locked: houseColors.locked
 }
 
 const FIELD_OF_VIEW = 45

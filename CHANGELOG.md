@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Special folders, such as downloads, git projects, browsers or photo albums, get larger lots of their own in a new city. When such a folder is a whole district, a landmark shows it.
 - Your git projects have buildings of their own even among hundreds of other folders.
+- Buildings look like houses: tile roofs, chimneys, doors towards the street, and more windows where there are more files. Skyscrapers are glass with a golden top, and closed houses have planks across the door.
 
 ## [0.2.0] - 2026-12-27
 

@@ -215,6 +215,16 @@ export const config = {
   /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,
+  houses: {
+    /** Lower walls would have no room for a door. */
+    minWall: 2.3,
+    /** From this height on a house has a cornice under a low roof. */
+    corniceFrom: 15,
+    /** From this height on it has two steps and a flat roof. */
+    stepsFrom: 24,
+    /** Even an empty house has this share of its windows. */
+    minWindowShare: 0.25
+  },
   /** File dates outside these limits are shown as unknown. */
   dates: {
     minYear: 1980,

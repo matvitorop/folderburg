@@ -106,7 +106,8 @@ test('names every type of place', async () => {
     id,
     kind,
     lot: { x: x + 3, z: north + z + 3, width: 6, depth: 6, turn: 0 },
-    front: 0,
+    // Towards the camera, so that the picture shows the doors.
+    front: Math.PI / 2,
     height: 3,
     info: infoOf(id, denied),
     special: null,
