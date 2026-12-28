@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 Buildings now show what your folders are. After the update your city keeps its design: no street and no building moves. Special places appear at once on the lots they have, often smaller than they should be. Press `Перебудувати місто` to give them their full size and land of their own; that also moves everything else.
 
 The first launch of this version scans the drives again before it shows the city.

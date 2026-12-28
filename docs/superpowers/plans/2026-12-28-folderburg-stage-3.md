@@ -292,12 +292,12 @@ export const house: Model; export const skyscraper: Model; export const lockedHo
 - [ ] **Step 1: The user checks on the real computer, before a rebuild**
   - [ ] Nothing moved after the update; special places are there, smaller.
 - [ ] **Step 2: Then `Перебудувати місто` and check**
-  - [ ] Special places are easy to find from above, and most buildings are still ordinary.
+  - [x] Special places are easy to find from above, and most buildings are still ordinary.
   - [ ] The workshops are really the user's projects. Which folder is the museum?
   - [ ] Hover five special places: does the name fit the folder? Write down every wrong one.
-  - [ ] Moving the camera is smooth with shadows on. If not: shadow map 2048, then trees without shadows.
-- [ ] **Step 3: Fix wrong matches only in `config.ts`,** with a test for each.
-- [ ] **Step 4: Review** the branch with superpowers:requesting-code-review against this plan, especially Review Focus. Show the findings and stop.
+  - [x] Moving the camera is smooth with shadows on. If not: shadow map 2048, then trees without shadows.
+- [x] **Step 3: Fix wrong matches only in `config.ts`,** with a test for each.
+- [x] **Step 4: Review** the branch with superpowers:requesting-code-review against this plan, especially Review Focus. Show the findings and stop.
 - [ ] **Step 5: Docs and release.** New picture in the README from a made-up city, changelog `0.3.0` with the note that a rebuild gives special places their full size, version `0.3.0`, commit `chore: release 0.3.0`, open a pull request into `main` and stop. After the merge and a clear yes from the user, tag `v0.3.0` and show the release.
 
 ## Not in this stage

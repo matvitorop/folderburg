@@ -6,7 +6,7 @@ A local Windows app that shows the folders of your computer as a 3D city. Drives
 
 *A made-up city, not a real computer.*
 
-This is an early version: one city for all fixed drives, with streets, parks and a river, but the buildings are still plain blocks. The interface is in Ukrainian, and the window is called «Місто з диска».
+This is an early version: one city for all fixed drives, with streets, parks, a river and houses that show what is inside. There is no installer yet. The interface is in Ukrainian, and the window is called «Місто з диска».
 
 ## Your files are safe
 
@@ -26,7 +26,7 @@ npm run shortcut
 
 The second command builds the app and puts the shortcut «Місто з диска» on the desktop. Run it again after you change the code or move the project folder.
 
-The first launch scans the drives and shows the progress. Later launches show the saved city at once and update it in the background.
+The first launch scans the drives, which may take a few minutes, and shows how much is done. Later launches show the saved city at once and update it in the background.
 
 | Action | Mouse |
 |---|---|
@@ -35,9 +35,27 @@ The first launch scans the drives and shows the progress. Later launches show th
 | Zoom to the cursor | wheel |
 | Return to the first view | the `До центру` button or the `Home` key |
 
+If the picture is slow, turn off the shadows: `Вигляд`, then `Тіні`.
+
 ## The city
 
 A river divides the city. Windows and programs stand on one bank; personal files, Steam libraries and other drives stand on the other.
+
+Most folders are ordinary houses: a larger folder is a taller house, and more files mean more windows. A single file over 5 GB is a glass skyscraper. Some folders are special places:
+
+| Place | Folder |
+|---|---|
+| Town hall | Windows |
+| Port, market | downloads, the desktop |
+| Workshop | your git project |
+| Fun park | games |
+| Garden, cinema, concert hall, library, warehouse | mostly photos, videos, music, documents or archives |
+| Airfield | a cloud folder, such as OneDrive |
+| Station, post office, factory, fortress | browsers, messengers and mail, developer tools, an antivirus |
+| Recycling plant, apartment block | temporary files and caches, `node_modules` |
+| Museum | your oldest personal folder |
+
+The app recognizes them by names, places and dates; it never opens a file. The glossary in the app explains every place.
 
 Every city has one of three characters:
 
@@ -62,6 +80,7 @@ All thresholds, such as the number of buildings and the width of streets, are in
 ## Known limits
 
 - A new folder is one building until you rebuild the city, even if it is large.
+- In a city from version 0.2.0 special places stand on their old, often small lots. A rebuild gives them their full size.
 - A drive that is not connected during a rebuild loses its places. When it returns, it stands in the suburbs.
 - Sizes of system folders are incomplete, because some of them are closed without administrator rights.
 - USB drives that Windows reports as fixed stand among the ordinary drives. Other removable drives are not shown yet.
