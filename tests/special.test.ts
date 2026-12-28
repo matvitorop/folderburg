@@ -190,6 +190,18 @@ test('a small program or a small cache is an ordinary house', () => {
   for (const [path, place] of others) expect(placeOf(folder(path, { size: 1 })), path).toBe(place)
 })
 
+test('a small folder with such a name is ordinary, whatever is inside', () => {
+  for (const name of ['nodejs', 'temp', 'cache', 'Discord', 'ESET', 'Mozilla']) {
+    for (const inside of ['node_modules', 'Epic Games']) {
+      const child = folder(`D:\\${name}\\${inside}`, { size: 8 * MIB })
+      expect(placeOf(folder(`D:\\${name}`, { size: 2 * MIB }, [child]), onData), `${name}, ${inside}`).toBeNull()
+    }
+  }
+  // Any other folder still takes the place of its largest child.
+  const child = folder('D:\\tools\\node_modules', { size: 8 * MIB })
+  expect(placeOf(folder('D:\\tools', { size: 2 * MIB }, [child]), onData)).toBe('panelHouse')
+})
+
 test('a git project of the user is a workshop', () => {
   const project = folder('D:\\Code\\shop', { hasGit: true })
   expect(isOwnProject(project, onData, config)).toBe(true)

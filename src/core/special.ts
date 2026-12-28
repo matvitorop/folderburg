@@ -66,7 +66,10 @@ export function specialFor(
   config: Config,
   insidePersonal = true
 ): SpecialId | null {
-  return specialItself(node, around, config, insidePersonal) ?? specialByLargestChild(node, around, config)
+  const itself = specialItself(node, around, config, insidePersonal)
+  // Too small for the place in its name: it is an ordinary folder, whatever is inside.
+  if (itself || ruleFor(node, around, config)) return itself
+  return specialByLargestChild(node, around, config)
 }
 
 /**
