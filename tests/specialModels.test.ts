@@ -126,6 +126,23 @@ test('the fun park has four rides, and its coaster stays on the lot', () => {
   expect(Math.max(-min.z, max.z)).toBeLessThanOrEqual(depth / 2)
 })
 
+test('there are three gardens, and each is as high as its highlight', () => {
+  const gardens = new Map<string, PieceList>()
+  for (const look of looks) {
+    const pieces = build('garden', look)
+    // The largest flat box is the ground.
+    const colors = pieces.parts.filter(({ shape }) => shape === 'box').map((part) => {
+      const size = boundsOf({ parts: [part], walls: [] }).getSize(new Vector3())
+      return { color: part.color, area: size.x * size.z }
+    })
+    gardens.set(colors.sort((a, b) => b.area - a.area)[0]!.color, pieces)
+  }
+  expect([...gardens.keys()].sort()).toEqual(['#9dbf72', '#a9c777', '#b7cc84'])
+  const signatures = [...gardens.values()].map(({ parts }) => parts.map(({ shape }) => shape).join())
+  expect(new Set(signatures).size).toBe(3)
+  for (const [color, pieces] of gardens) expect(boundsOf(pieces).max.y, color).toBeGreaterThanOrEqual(heights.garden)
+})
+
 test('the cursor box is not higher than the model', () => {
   for (const id of ids) {
     // The rides of the fun park share one height, so the highest of them counts.

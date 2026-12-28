@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Pictures, videos and documents inside programs, games and git projects no longer make gardens, cinemas or libraries; only personal files do.
 - One folder has at most two gardens, two cinemas and so on: its largest ones. The other folders of the same kind are ordinary houses, and a garden inside a garden has no landmark of its own. Games and git projects are not limited.
 - In a new city a special place is as large as its folder deserves: under 100 MB and under 2 GB its lot and its model are smaller. An antivirus, browser, messenger, developer tool or cache under 50 MB is an ordinary house.
+- There are three different gardens: with flower beds and a greenhouse, an orchard, and a park with a pond and a pavilion.
 - In a new city the town hall stands in the middle of its bank, not at the edge of the city.
 
 ## [0.2.0] - 2026-12-27
