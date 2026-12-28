@@ -89,7 +89,8 @@ button:hover:enabled {
   background: #fff;
 }
 
-button:focus-visible {
+button:focus-visible,
+#glossary-terms:focus-visible {
   outline: 2px solid #2f6690;
   outline-offset: 2px;
 }
@@ -251,6 +252,26 @@ button svg {
   margin: 0;
   padding: 4px 14px 14px;
   overflow-y: auto;
+}
+
+/* Outside it would be cut off by the edge of the panel. */
+#glossary-terms:focus-visible {
+  outline-offset: -2px;
+}
+
+#glossary-terms h3 {
+  margin: 0 0 8px;
+  color: #6a7178;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#glossary-terms dl {
+  margin: 0;
+}
+
+#glossary-terms dl + h3 {
+  margin-top: 18px;
 }
 
 #glossary-terms dt {

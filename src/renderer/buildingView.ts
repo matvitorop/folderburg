@@ -68,9 +68,12 @@ export function createBuildingView(buildings: Building[], heightAt: HeightAt): B
   }
   const models = [wallMesh(pieces.walls), ...partMeshes(pieces.parts)]
 
-  // The cursor looks for plain boxes, so the shape of a model never changes what it finds.
-  const targets = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), buildings.length)
-  buildings.forEach((building, index) => targets.setMatrixAt(index, boxAround(building, heightAt, 0)))
+  // The cursor looks for a few plain boxes, and not for every piece of a model.
+  const boxes = buildings.flatMap((building) =>
+    cursorBoxesOf(building, heightAt, wheels.has(building.id)).map((matrix) => ({ building, matrix }))
+  )
+  const targets = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), boxes.length)
+  boxes.forEach(({ matrix }, index) => targets.setMatrixAt(index, matrix))
   targets.visible = false
 
   const frame = new Mesh(
@@ -89,7 +92,7 @@ export function createBuildingView(buildings: Building[], heightAt: HeightAt): B
 
     hit(raycaster) {
       const [hit] = raycaster.intersectObject(targets)
-      const building = hit?.instanceId === undefined ? undefined : buildings[hit.instanceId]
+      const building = hit?.instanceId === undefined ? undefined : boxes[hit.instanceId]?.building
       return hit && building ? { building, distance: hit.distance } : null
     },
 
@@ -97,7 +100,7 @@ export function createBuildingView(buildings: Building[], heightAt: HeightAt): B
       const building = id === null ? undefined : byId.get(id)
       frame.visible = building !== undefined
       if (!building) return
-      frame.matrix.copy(boxAround(building, heightAt, HIGHLIGHT_MARGIN))
+      frame.matrix.copy(boxAround(building, heightAt, topOf(building), HIGHLIGHT_MARGIN))
       frame.matrixWorldNeedsUpdate = true
     },
 
@@ -180,19 +183,38 @@ function middleOf(a: Point, b: Point): Point {
   return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }
 }
 
-/** The height in which the cursor finds a building. */
+/** The height of the highlight. */
 function topOf(building: Building): number {
   const { special, height } = building
   const scale = specialScale(building)
   return special && scale !== null ? config.specialModels.heights[special] * scale : wallTop(height)
 }
 
-/** From a cube of size 1 to the walls of a building, larger by the margin on every side. */
-function boxAround(building: Building, heightAt: HeightAt, margin: number): Matrix4 {
+/** From a cube of size 1 to every box in which the cursor finds a building. */
+function cursorBoxesOf(building: Building, heightAt: HeightAt, isWheel: boolean): Matrix4[] {
+  const { special, lot, front } = building
+  const scale = specialScale(building)
+  const boxes = special && scale !== null ? config.specialModels.cursorBoxes[isWheel ? 'wheel' : special] : undefined
+  if (!boxes || scale === null) return [boxAround(building, heightAt, topOf(building), 0)]
+  // The other boxes turn and shrink together with the model.
+  const rotation = new Quaternion().setFromAxisAngle(UP, -(front + Math.PI / 2))
+  const position = new Vector3(lot.x, standOf(building, heightAt).floor, lot.z)
+  const model = new Matrix4().compose(position, rotation, new Vector3(scale, scale, scale))
+  const more = boxes.more.map(({ x, z, width, depth, bottom, top }) =>
+    new Matrix4()
+      .makeTranslation(x, (bottom + top) / 2, z)
+      .scale(new Vector3(width, top - bottom, depth))
+      .premultiply(model)
+  )
+  return [boxAround(building, heightAt, boxes.lot * scale, 0), ...more]
+}
+
+/** From a cube of size 1 to a box over the lot, `height` above the floor and larger by the margin on every side. */
+function boxAround(building: Building, heightAt: HeightAt, height: number, margin: number): Matrix4 {
   const { lot } = building
   const { foundation } = config.ground
   const { floor, lowest } = standOf(building, heightAt)
-  const top = floor + topOf(building)
+  const top = floor + height
   const bottom = lowest - foundation
   const middle = (top + bottom) / 2
   const size = new Vector3(lot.width, top - bottom, lot.depth).addScalar(2 * margin)

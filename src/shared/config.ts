@@ -156,7 +156,7 @@ const specials: Record<SpecialId, { width: number; depth: number }> = {
 }
 
 /**
- * How high the cursor finds a special place, on a lot of full size: the main part of its model.
+ * How high the highlight of a special place is, on a lot of full size: the main part of its model.
  * The model is always the same, so the size of the folder does not matter here.
  */
 const specialHeights: Record<SpecialId, number> = {
@@ -178,6 +178,60 @@ const specialHeights: Record<SpecialId, number> = {
   museum: 10.5,
   fortress: 12,
   factory: 11
+}
+
+/** A box around a part of a model, in the units of the model on a lot of full size. x and z are its middle. */
+export interface CursorBox {
+  x: number
+  z: number
+  width: number
+  depth: number
+  bottom: number
+  top: number
+}
+
+/**
+ * Where the cursor finds a special place: over the whole lot up to `lot`, and in at most two more boxes for high parts.
+ * A place that is missing here has only the box of its lot, as high as its highlight.
+ * The wheel is the main ride of the fun park; the other rides are lower.
+ */
+const cursorBoxes: Partial<Record<SpecialId | 'wheel', { lot: number; more: CursorBox[] }>> = {
+  townHall: {
+    lot: 16,
+    more: [
+      { x: 0, z: -1.5, width: 8.7, depth: 8.7, bottom: 0, top: 41 },
+      { x: 0, z: -1.5, width: 3.8, depth: 3.8, bottom: 41, top: 52 }
+    ]
+  },
+  // Narrower at the top, because the corners around a wheel are empty.
+  wheel: {
+    lot: 2,
+    more: [
+      { x: 0, z: 0, width: 19, depth: 5, bottom: 0, top: 16 },
+      { x: 0, z: 0, width: 13, depth: 5, bottom: 16, top: 19.5 }
+    ]
+  },
+  market: { lot: 3.2, more: [{ x: 0, z: 0, width: 4.4, depth: 3.4, bottom: 0, top: 5.8 }] },
+  // The four towers are at the corners; the keep in the middle is higher.
+  fortress: { lot: 12.9, more: [{ x: 0, z: 1.3, width: 7.8, depth: 7.2, bottom: 0, top: 16 }] },
+  // The airship and its mast.
+  airfield: {
+    lot: 7,
+    more: [
+      { x: 0, z: -0.9, width: 26.4, depth: 6.8, bottom: 11.4, top: 18.6 },
+      { x: -5.2, z: 0, width: 2.4, depth: 2.4, bottom: 0, top: 11.4 }
+    ]
+  },
+  // The three chimneys, and the tools on the roof.
+  factory: {
+    lot: 9.6,
+    more: [
+      { x: -3.9, z: 3.6, width: 10.7, depth: 1.8, bottom: 0, top: 16.8 },
+      { x: -3.1, z: -1.8, width: 11, depth: 2.8, bottom: 0, top: 13.2 }
+    ]
+  },
+  workshop: { lot: 8, more: [{ x: 7.2, z: 4.2, width: 2.4, depth: 2.4, bottom: 0, top: 15 }] },
+  recycling: { lot: 8, more: [{ x: -9, z: 5.4, width: 1.6, depth: 1.6, bottom: 0, top: 13 }] }
 }
 
 function words(list: string): string[] {
@@ -239,6 +293,7 @@ export const config = {
   specials,
   specialModels: {
     heights: specialHeights,
+    cursorBoxes,
     /** A model is scaled down to a small lot, but never below this: there stands a house with a sign. */
     minScale: 0.35
   },

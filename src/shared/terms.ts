@@ -1,6 +1,7 @@
 import type { Place } from '../renderer/cityScene'
+import type { SpecialId } from './types'
 
-export type TermId =
+type PartId =
   | 'city'
   | 'okruh'
   | 'district'
@@ -11,6 +12,8 @@ export type TermId =
   | 'suburb'
   | 'locked'
 
+export type TermId = PartId | SpecialId
+
 export interface Term {
   id: TermId
   /** What it is called in the city. */
@@ -20,7 +23,10 @@ export interface Term {
   description: string
 }
 
-const byId: Record<TermId, Omit<Term, 'id'>> = {
+type Words = Omit<Term, 'id'>
+
+/** From the largest place to the smallest, as the glossary shows them. */
+const parts: Record<PartId, Words> = {
   city: { name: 'Місто', real: "увесь комп'ютер", description: 'Усі постійні диски разом.' },
   okruh: { name: 'Округ', real: 'диск', description: "Найбільша частина міста: один диск комп'ютера." },
   district: {
@@ -48,8 +54,41 @@ const byId: Record<TermId, Omit<Term, 'id'>> = {
   locked: { name: 'Зачинений будинок', real: 'немає доступу', description: 'Windows не дозволяє зазирнути всередину.' }
 }
 
-/** From the largest place to the smallest, as the glossary shows them. */
-export const terms: readonly Term[] = (Object.keys(byId) as TermId[]).map(termOf)
+const specials: Record<SpecialId, Words> = {
+  townHall: { name: 'Мерія', real: 'Windows', description: "Звідси керують усім комп'ютером." },
+  funPark: { name: 'Парк розваг', real: 'ігри', description: 'Кожна гра тут атракціон.' },
+  garden: { name: 'Сад', real: 'фото', description: 'Папка, де переважно фотографії.' },
+  cinema: { name: 'Кінотеатр', real: 'відео', description: 'Папка, де переважно відео.' },
+  concertHall: { name: 'Філармонія', real: 'музика', description: 'Папка, де переважно музика.' },
+  library: { name: 'Бібліотека', real: 'документи', description: 'Папка, де переважно документи й книжки.' },
+  workshop: { name: 'Майстерня', real: 'проєкт із git', description: 'Тут щось створюють: у папці є історія змін.' },
+  panelHouse: { name: 'Панелька', real: 'node_modules', description: 'Тисячі маленьких пакетів під одним дахом.' },
+  port: { name: 'Порт', real: 'завантаження', description: 'Сюди прибуває все з інтернету.' },
+  market: { name: 'Ринок', real: 'робочий стіл', description: 'Найжвавіше місце: усе під рукою.' },
+  post: { name: 'Пошта', real: 'листи й повідомлення', description: 'Дані месенджерів і поштових програм.' },
+  station: { name: 'Вокзал', real: 'браузер', description: 'Звідси вирушають в інтернет.' },
+  warehouse: { name: 'Склади', real: 'архіви', description: 'Папка, де переважно запаковані файли.' },
+  recycling: { name: 'Сортувальна', real: 'тимчасове й кеш', description: 'Те, що програми залишили після себе.' },
+  airfield: { name: 'Повітряний порт', real: 'хмарна папка', description: 'Ці файли є ще й у хмарі.' },
+  museum: { name: 'Музей', real: 'найстаріша папка', description: 'Тут найдовше нічого не змінювалося.' },
+  fortress: { name: 'Фортеця', real: 'антивірус', description: 'Охороняє місто.' },
+  factory: { name: 'Завод', real: 'інструменти розробника', description: 'Програми, якими створюють інші програми.' }
+}
+
+const byId: Record<TermId, Words> = { ...parts, ...specials }
+
+export interface TermGroup {
+  name: string
+  terms: readonly Term[]
+}
+
+/** The glossary, in its order. */
+export const termGroups: readonly TermGroup[] = [
+  { name: 'Частини міста', terms: (Object.keys(parts) as PartId[]).map(termOf) },
+  { name: 'Особливі місця', terms: (Object.keys(specials) as SpecialId[]).map(termOf) }
+]
+
+export const terms: readonly Term[] = termGroups.flatMap((group) => group.terms)
 
 export function termFor(place: Place): Term {
   return termOf(termIdFor(place))
@@ -64,7 +103,8 @@ function termIdFor(place: Place): TermId {
     const { level } = place.district
     return level === 0 ? 'okruh' : level === 1 ? 'district' : 'quarter'
   }
-  const { kind, info } = place.building
+  const { kind, info, special } = place.building
+  if (special) return special
   if (info.denied) return 'locked'
   switch (kind) {
     case 'folder':

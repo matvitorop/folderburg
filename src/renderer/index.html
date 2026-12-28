@@ -52,7 +52,8 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
         </button>
       </header>
-      <dl id="glossary-terms"></dl>
+      <!-- In the tab order, so that the keyboard can scroll it. -->
+      <div id="glossary-terms" role="group" aria-labelledby="glossary-title" tabindex="0"></div>
     </section>
     <dialog id="rebuild-dialog" aria-label="Перебудувати місто" aria-describedby="rebuild-text">
       <p id="rebuild-text">

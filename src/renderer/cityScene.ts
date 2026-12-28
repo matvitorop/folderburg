@@ -20,12 +20,13 @@ import { centerOf, contains, type Point } from '../core/geometry'
 import type { HeightAt } from '../core/ground'
 import { config } from '../shared/config'
 import type { TermId } from '../shared/terms'
-import type { Building, City, District } from '../shared/types'
+import type { Building, City, District, SpecialId } from '../shared/types'
 import { createBuildingView, type BuildingView } from './buildingView'
 import { clampTarget, distanceLimits, heightAbove, type GroundArea } from './cameraLimits'
 import { createGroundView, groundColors, type GroundView } from './groundView'
 import { houseColors } from './houses'
 import { createSceneryView, type SceneryView } from './sceneryView'
+import { specialColors } from './specialModels'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
 
@@ -70,7 +71,13 @@ export const termColors: Record<TermId, readonly string[]> = {
   skyscraper: houseColors.skyscraper,
   dormitory: houseColors.house,
   suburb: houseColors.house,
-  locked: houseColors.locked
+  locked: houseColors.locked,
+  ...specialTermColors()
+}
+
+function specialTermColors(): Record<SpecialId, readonly string[]> {
+  const colors = Object.entries(specialColors).map(([id, color]) => [id, [color]])
+  return Object.fromEntries(colors) as Record<SpecialId, readonly string[]>
 }
 
 const FIELD_OF_VIEW = 45

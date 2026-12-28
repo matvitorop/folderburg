@@ -264,9 +264,9 @@ export const house: Model; export const skyscraper: Model; export const lockedHo
 | fortress | Фортеця | антивірус | Охороняє місто. |
 | factory | Завод | інструменти розробника | Програми, якими створюють інші програми. |
 
-- [ ] **Step 1: Write failing tests:** 27 unique terms; a special building shows its term; a landmark shows the info of its district; a building with `projects: 3` has the row `Усередині проєктів` with `3`; both groups are in the glossary and work with the keyboard and in a low window.
-- [ ] **Step 2: Run, see them fail. Step 3: Implement. Step 4: Green.**
-- [ ] **Step 5: Commit** `feat: names for special places`
+- [x] **Step 1: Write failing tests:** 27 unique terms; a special building shows its term; a landmark shows the info of its district; a building with `projects: 3` has the row `Усередині проєктів` with `3`; both groups are in the glossary and work with the keyboard and in a low window.
+- [x] **Step 2: Run, see them fail. Step 3: Implement. Step 4: Green.**
+- [x] **Step 5: Commit** `feat: names for special places`
 
 ---
 

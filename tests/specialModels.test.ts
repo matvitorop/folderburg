@@ -249,3 +249,79 @@ test('all special places together need few draw calls', () => {
   view.highlight('house')
   expect(visibleMeshes(view.object).length).toBeLessThanOrEqual(12)
 })
+
+/** Horizontal rays through a point given in the units of the model, from both sides. */
+function foundAt(view: BuildingView, building: Building, scale: number, [x, y, z]: readonly [number, number, number]): boolean {
+  const turn = building.front + Math.PI / 2
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const point = new Vector3((x * cos - z * sin) * scale, y * scale, (x * sin + z * cos) * scale)
+  const found = [1, -1].map((side) => {
+    const direction = new Vector3(-sin, 0, cos).multiplyScalar(side)
+    return view.hit(new Raycaster(point.clone().addScaledVector(direction, -100), direction)) !== null
+  })
+  expect(found[0]).toBe(found[1])
+  return found[0]!
+}
+
+/** The place on a full and on a smaller lot, looking forward and turned to the side. */
+function everyPlaceOf(special: SpecialId): { view: BuildingView; building: Building; scale: number }[] {
+  return [1, 0.5].flatMap((scale) =>
+    [0, 0.7].map((turn) => {
+      const { width, depth } = config.specials[special]
+      const lot = { x: 0, z: 0, width: width * scale, depth: depth * scale, turn }
+      const building = placeOf('a', special, scale, { lot, front: turn - Math.PI / 2, kind: 'landmark' })
+      return { view: createBuildingView([building], () => 0), building, scale }
+    })
+  )
+}
+
+/** The middles and almost the tops of all parts of the model that match. */
+function pointsOf(special: SpecialId, matches: (shape: string, bounds: Box3) => boolean): (readonly [number, number, number])[] {
+  return build(special, looks[0]!).parts.flatMap((part) => {
+    const bounds = boundsOf({ parts: [part], walls: [] })
+    if (!matches(part.shape, bounds)) return []
+    const { x, y, z } = bounds.getCenter(new Vector3())
+    return [[x, y, z], [x, bounds.max.y - 0.2, z]] as const
+  })
+}
+
+test.each([
+  ['the top of the wheel', 'funPark', 2, (shape, { max }) => shape === 'cone' && max.y > 18],
+  ['the spire of the town hall', 'townHall', 1, (shape) => shape === 'cone'],
+  ['the towers of the fortress', 'fortress', 4, (shape, { max }) => shape === 'cone' && max.y > 12],
+  ['the airship', 'airfield', 9, (shape) => shape === 'ball'],
+  ['the chimneys of the factory', 'factory', 3, (shape, { max }) => shape === 'cylinder' && max.y > 13.9 && max.y < 17],
+  ['the chimney of the workshop', 'workshop', 1, (shape, { max }) => shape === 'cylinder' && max.y > 14.5],
+  ['the chimney of the recycling yard', 'recycling', 1, (shape, { min, max }) => shape === 'cylinder' && min.y > 6.9 && max.y > 12]
+] as [string, SpecialId, number, (shape: string, bounds: Box3) => boolean][])(
+  'the cursor finds %s',
+  (_name, special, atLeast, matches) => {
+    const points = pointsOf(special, matches)
+    expect(points.length / 2).toBeGreaterThanOrEqual(atLeast)
+    for (const { view, building, scale } of everyPlaceOf(special)) {
+      for (const point of points) expect(foundAt(view, building, scale, point), point.join()).toBe(true)
+    }
+  }
+)
+
+test.each([
+  ['over the trees of the garden', 'garden', [-0.44, 0, 0.44], 4.7],
+  ['over the stalls of the market', 'market', [-0.36, -0.2, 0.2, 0.36], 3.6],
+  ['over the well of the market', 'market', [0], 6],
+  ['next to the tower of the town hall', 'townHall', [-0.4, 0.4], 20],
+  ['between the airship and its hangar', 'airfield', [0.1, 0.4], 9]
+] as [string, SpecialId, number[], number][])('the cursor finds nothing %s', (_name, special, shares, y) => {
+  const { width } = config.specials[special]
+  for (const { view, building, scale } of everyPlaceOf(special)) {
+    for (const share of shares) expect(foundAt(view, building, scale, [share * width, y, 0]), `${share}`).toBe(false)
+  }
+})
+
+test('a model has at most three boxes for the cursor, and none is higher than the model', () => {
+  for (const [id, { lot, more }] of Object.entries(config.specialModels.cursorBoxes)) {
+    expect(1 + more.length, id).toBeLessThanOrEqual(3)
+    const isWheel = id === 'wheel'
+    const top = boundsOf(build(isWheel ? 'funPark' : (id as SpecialId), looks[0]!)).max.y
+    for (const height of [lot, ...more.map((box) => box.top)]) expect(height, id).toBeLessThanOrEqual(top)
+  }
+})

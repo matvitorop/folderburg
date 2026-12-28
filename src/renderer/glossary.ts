@@ -1,11 +1,19 @@
-import { terms, type Term } from '../shared/terms'
+import { termGroups, type Term, type TermGroup } from '../shared/terms'
 import { termColors } from './cityScene'
 import { connectPanel, find } from './panel'
 
 /** Fills the panel from index.html and connects its buttons. */
 export function createGlossary(onToggle: () => void): void {
-  find('#glossary-terms').append(...terms.flatMap(entryOf))
+  find('#glossary-terms').append(...termGroups.flatMap(groupOf))
   connectPanel({ button: '#glossary-button', panel: '#glossary', closeButton: '#glossary-close' }, onToggle)
+}
+
+function groupOf({ name, terms }: TermGroup): HTMLElement[] {
+  const heading = document.createElement('h3')
+  heading.textContent = name
+  const list = document.createElement('dl')
+  list.append(...terms.flatMap(entryOf))
+  return [heading, list]
 }
 
 function entryOf(term: Term): HTMLElement[] {
