@@ -111,6 +111,13 @@ export function specialFor(node: FolderNode, around: Surroundings, config: Confi
 | 12 | `garden`, `cinema`, `concertHall`, `library`, `warehouse` | at least 30 files of the kind (video: 5, archive: 10) and at least half of all files; photo, video, music, document, archive in this order |
 | 13 | the place of its largest child | only for rules 4–10, if this child has at least 60% of the size (`Google` with `Chrome` inside) and the folder has at most 5 subfolders; never for `Users` in the root of the system drive and for home folders |
 
+Rule 12 is only for personal files. It does not apply when the folder or any folder above it:
+- is `Windows`, `Program Files`, `Program Files (x86)`, `ProgramData`, `AppData`, `node_modules`, or starts with a dot;
+- is `Steam`, `steamapps` or another game folder of rule 4;
+- is an own project (`hasGit`);
+- directly contains a `.dll` file (`hasLibrary` on `FolderNode`, from the file names). The known desktop and
+  downloads folders do not count. A drive itself is not a folder: a stray file in its root says nothing.
+
 `isOwnProject`: `hasGit`, and no segment of the path is `AppData`, `Program Files`, `Program Files (x86)`, `ProgramData`, `Windows`, `node_modules` or starts with a dot.
 
 The **museum** needs the whole city, so it is chosen in Task 3: the building of an ordinary folder on the user bank with at least 10 files and the oldest valid `modifiedMs`. Limits for dates are `config.dates`.

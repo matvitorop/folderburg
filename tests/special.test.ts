@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { addKinds } from '../src/core/fileKinds'
-import { isOwnProject, specialByContent, specialByName, specialFor } from '../src/core/special'
+import { holdsPersonalFiles, isOwnProject, specialByContent, specialByName, specialFor } from '../src/core/special'
 import type { Surroundings } from '../src/core/special'
 import { config } from '../src/shared/config'
 import type { FolderNode, KindCounts, SpecialId, Volume } from '../src/shared/types'
@@ -27,11 +27,12 @@ interface FolderOptions {
   files?: number
   kinds?: KindCounts
   hasGit?: boolean
+  hasLibrary?: boolean
 }
 
 /** A made-up folder with one ordinary file, unless told otherwise. */
 function folder(path: string, options: FolderOptions = {}, children: FolderNode[] = []): FolderNode {
-  const { size = 100, files = 1, kinds: ownKinds = {}, hasGit = false } = options
+  const { size = 100, files = 1, kinds: ownKinds = {}, hasGit = false, hasLibrary = false } = options
   const kinds = { ...ownKinds }
   for (const child of children) addKinds(kinds, child.kinds)
   return {
@@ -45,6 +46,7 @@ function folder(path: string, options: FolderOptions = {}, children: FolderNode[
     kinds,
     ownKinds,
     hasGit,
+    hasLibrary,
     createdMs: 1000,
     modifiedMs: 2000,
     denied: false,
@@ -209,6 +211,43 @@ test('many files of one kind decide the place', () => {
   }
   expect(specialByContent({ photo: 30 }, 100, config)).toBeNull()
   expect(specialByContent({}, 0, config)).toBeNull()
+})
+
+test('only personal files decide the place by their kind', () => {
+  const photos = { files: 100, kinds: { photo: 100 } }
+  const personal = ['D:\\Photos\\2024', `${HOME}\\Pictures`, 'D:\\Windows photos', 'D:\\Steamboats', 'D:\\Games\\maps']
+  for (const path of personal) expect(placeOf(folder(path, photos)), path).toBe('garden')
+
+  const foreign = [
+    'D:\\Steam\\userdata\\1\\760\\remote\\2\\screenshots',
+    'D:\\SteamLibrary\\steamapps\\common\\Some Game\\Textures',
+    'D:\\Epic Games\\Some Game\\Textures',
+    'C:\\Windows\\Web',
+    'C:\\Program Files\\Editor\\icons',
+    'c:\\program files (x86)\\Editor\\icons',
+    'C:\\ProgramData\\Editor\\icons',
+    `${HOME}\\AppData\\Local\\Editor\\icons`,
+    `${HOME}\\.editor\\icons`,
+    'D:\\Tools\\.icons',
+    'D:\\Old\\node_modules\\pad\\icons'
+  ]
+  for (const path of foreign) expect(placeOf(folder(path, photos)), path).toBeNull()
+  for (const [kind, files] of [['video', 5], ['music', 30], ['document', 30], ['archive', 10]] as const) {
+    expect(placeOf(folder('C:\\ProgramData\\Editor\\files', { files, kinds: { [kind]: files } })), kind).toBeNull()
+  }
+})
+
+test('a folder with a library is a program, but not the desktop and the downloads', () => {
+  const photos = { files: 100, kinds: { photo: 100 } }
+  expect(holdsPersonalFiles(folder('D:\\Editor', photos), onData, config)).toBe(true)
+  const program = folder('D:\\Editor', { ...photos, hasLibrary: true })
+  expect(holdsPersonalFiles(program, onData, config)).toBe(false)
+  expect(placeOf(program, onData)).toBeNull()
+  for (const path of [`${HOME}\\OneDrive\\Стіл`, 'D:\\Завантаження']) {
+    expect(holdsPersonalFiles(folder(path, { hasLibrary: true }), onData, config), path).toBe(true)
+  }
+  // A drive is not a folder: a stray file in its root says nothing about the rest.
+  expect(holdsPersonalFiles(folder('D:\\', { hasLibrary: true, hasGit: true }), onData, config)).toBe(true)
 })
 
 test('of two equal kinds the first in the list wins', () => {

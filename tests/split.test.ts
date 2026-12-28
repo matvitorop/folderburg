@@ -15,6 +15,7 @@ interface FolderOptions {
   modifiedMs?: number
   ownKinds?: KindCounts
   hasGit?: boolean
+  hasLibrary?: boolean
   children?: MakeFolder[]
 }
 
@@ -23,7 +24,7 @@ const sum = (numbers: number[]): number => numbers.reduce((total, n) => total + 
 function makeNode(name: string, path: string, options: FolderOptions): FolderNode {
   const { ownSize = 0, ownFileCount = ownSize > 0 ? 1 : 0, bigFiles = [] } = options
   const children = (options.children ?? []).map((make) => make(path))
-  const { ownKinds = {}, hasGit = false } = options
+  const { ownKinds = {}, hasGit = false, hasLibrary = false } = options
   const kinds = { ...ownKinds }
   for (const child of children) addKinds(kinds, child.kinds)
   return {
@@ -36,6 +37,7 @@ function makeNode(name: string, path: string, options: FolderOptions): FolderNod
     kinds,
     ownKinds,
     hasGit,
+    hasLibrary,
     bigFiles,
     createdMs: options.createdMs ?? 1000,
     modifiedMs: options.modifiedMs ?? 2000,
@@ -400,6 +402,28 @@ test('a folder and its loose files are not the same place twice', () => {
 
   expect(byPath(city, 'C:\\album|landmark').special).toBe('garden')
   expect(byPath(city, 'C:\\album|loose').special).toBeNull()
+})
+
+test('pictures inside programs and projects are not gardens', () => {
+  const photos = { ownSize: 9, ownFileCount: 40, ownKinds: { photo: 40 } }
+  const withIcons = (name: string, options: FolderOptions): MakeFolder =>
+    // Many other files, so that the folder itself is not about pictures.
+    folder(name, { ownSize: 5, ownFileCount: 500, ...options, children: [folder('res', { ...photos, children: [folder('icons', photos)] })] })
+  const children = [
+    withIcons('Editor', { hasLibrary: true }),
+    withIcons('shop', { hasGit: true }),
+    withIcons('Downloads', { hasLibrary: true })
+  ]
+  const city = splitVolume(disk({ children }), 100, config, null, known)
+  const gardens = buildingsOf(city).filter(({ special }) => special === 'garden')
+  expect(gardens.map(({ info }) => info.path).filter((path) => !path.startsWith('C:\\Downloads'))).toEqual([])
+  expect(gardens.length).toBeGreaterThan(0)
+  expect(typeAt(city, 'C:\\Editor\\res')).toBe('district')
+  expect(typeAt(city, 'C:\\shop\\res')).toBe('district')
+
+  // Loose pictures next to a library too.
+  const loose = folder('Viewer', { ...photos, hasLibrary: true, children: [folder('code', { ownSize: 5, ownFileCount: 500 })] })
+  expect(byPath(splitVolume(disk({ children: [loose] }), 100, config), 'C:\\Viewer|loose').special).toBeNull()
 })
 
 test('projects do not hide', () => {

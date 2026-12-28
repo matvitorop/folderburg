@@ -269,8 +269,8 @@ export const config = {
   /** What makes a folder a special place. */
   special: {
     names: specialNames,
-    /** A git project inside one of these belongs to a program, as does one inside a folder that starts with a dot. */
-    notOwnProjects: [
+    /** Whatever is inside one of these belongs to a program, as does everything inside a folder that starts with a dot. */
+    programFolders: [
       'AppData',
       'Program Files',
       'Program Files (x86)',
@@ -278,6 +278,8 @@ export const config = {
       'Windows',
       'node_modules'
     ],
+    /** Pictures and videos inside these and inside the folders of `funPark` belong to games. */
+    gameFolders: ['Steam'],
     enoughFiles,
     /** The kind must be at least this share of all files. */
     minKindShare: 0.5,

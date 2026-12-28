@@ -1,7 +1,7 @@
 import { lstatSync, readdirSync } from 'node:fs'
 import type { Dirent, Stats } from 'node:fs'
 import { basename, join } from 'node:path'
-import { addKinds, kindOf } from '../../core/fileKinds'
+import { addKinds, isLibrary, kindOf } from '../../core/fileKinds'
 import { config } from '../../shared/config'
 import type { FolderNode } from '../../shared/types'
 
@@ -52,6 +52,7 @@ export function scanVolume(
       kinds: {},
       ownKinds: {},
       hasGit: false,
+      hasLibrary: false,
       createdMs: stats?.birthtimeMs ?? 0,
       modifiedMs: stats?.mtimeMs ?? 0,
       denied: false,
@@ -87,6 +88,7 @@ export function scanVolume(
         files += 1
         node.size += size
         node.fileCount += 1
+        if (isLibrary(entry.name)) node.hasLibrary = true
         const kind = kindOf(entry.name)
         if (kind) node.ownKinds[kind] = (node.ownKinds[kind] ?? 0) + 1
         newestFileMs = Math.max(newestFileMs, modifiedMs)

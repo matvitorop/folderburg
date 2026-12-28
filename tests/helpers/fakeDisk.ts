@@ -13,6 +13,7 @@ export function emptyFolder(name: string, path: string): FolderNode {
     kinds: {},
     ownKinds: {},
     hasGit: false,
+    hasLibrary: false,
     bigFiles: [],
     createdMs: 1000,
     modifiedMs: 2000,

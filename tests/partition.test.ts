@@ -30,6 +30,7 @@ function folder(path: string, options: FolderOptions = {}, children: FolderNode[
     kinds,
     ownKinds,
     hasGit,
+    hasLibrary: false,
     bigFiles,
     createdMs: 1000,
     modifiedMs,

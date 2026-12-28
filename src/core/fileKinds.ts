@@ -6,12 +6,19 @@ for (const [kind, extensions] of Object.entries(config.fileKinds) as [FileKind, 
   for (const extension of extensions) kindByExtension.set(extension, kind)
 }
 
+const LIBRARY_ENDING = '.dll'
+
 /** Judges by the name only. Runs for every file on the computer, so it must stay cheap. */
 export function kindOf(fileName: string): FileKind | null {
   const dot = fileName.lastIndexOf('.')
   // A dot at the start makes a hidden file, not an extension.
   if (dot <= 0) return null
   return kindByExtension.get(fileName.slice(dot + 1).toLowerCase()) ?? null
+}
+
+/** Part of a program. Cheap for the same reason. */
+export function isLibrary(fileName: string): boolean {
+  return fileName.slice(-LIBRARY_ENDING.length).toLowerCase() === LIBRARY_ENDING
 }
 
 /** Adds the counts to `total` in place. */

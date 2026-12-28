@@ -52,19 +52,49 @@ const CONTENT_RULES: [FileKind, SpecialId][] = [
 ]
 
 /** The special place that the folder is, or null for an ordinary one. */
-export function specialFor(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
-  return specialItself(node, around, config) ?? specialByLargestChild(node, around, config)
+export function specialFor(
+  node: FolderNode,
+  around: Surroundings,
+  config: Config,
+  insidePersonal = true
+): SpecialId | null {
+  return specialItself(node, around, config, insidePersonal) ?? specialByLargestChild(node, around, config)
 }
 
-/** The same without the largest child: that place moves to the child as soon as the folder is divided. */
-export function specialItself(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+/**
+ * The same without the largest child: that place moves to the child as soon as the folder is divided.
+ * `insidePersonal` is false when a folder above does not hold personal files.
+ */
+export function specialItself(
+  node: FolderNode,
+  around: Surroundings,
+  config: Config,
+  insidePersonal = true
+): SpecialId | null {
   // Also a folder that could not be read: nothing is known about it.
   if (node.fileCount === 0) return null
   return (
     specialByName(node, around, config) ??
     (isOwnProject(node, around, config) ? 'workshop' : null) ??
-    specialByContent(node.kinds, node.fileCount, config)
+    (insidePersonal && holdsPersonalFiles(node, around, config)
+      ? specialByContent(node.kinds, node.fileCount, config)
+      : null)
   )
+}
+
+/**
+ * Whether the kinds of files say what the folder is: pictures of a program, a game or a project are not an album.
+ * Folders above are judged only by their names, so for them the caller has to ask too.
+ */
+export function holdsPersonalFiles(node: FolderNode, { volume, known }: Surroundings, config: Config): boolean {
+  const path = segmentsOf(node.path)
+  // A drive is not a folder: a stray file in its root says nothing about the rest.
+  if (isSame(path, volume.root)) return true
+  if (node.hasGit || isInProgram(path, config)) return false
+  const { names, gameFolders } = config.special
+  if (path.some((_, i) => isNamed(path.slice(0, i + 1), [...gameFolders, ...names.funPark]))) return false
+  // Installers are often unpacked there.
+  return !node.hasLibrary || isSame(path, known.desktop) || isSame(path, known.downloads)
 }
 
 export function specialByName(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
@@ -82,9 +112,12 @@ export function specialByContent(kinds: KindCounts, fileCount: number, config: C
 
 /** A git project that the user works on, not one that a program keeps for itself. */
 export function isOwnProject(node: FolderNode, _around: Surroundings, config: Config): boolean {
-  if (!node.hasGit) return false
-  const foreign = config.special.notOwnProjects.map((name) => name.toLowerCase())
-  return !segmentsOf(node.path).some((name) => name.startsWith('.') || foreign.includes(name))
+  return node.hasGit && !isInProgram(segmentsOf(node.path), config)
+}
+
+function isInProgram(path: string[], config: Config): boolean {
+  const programs = config.special.programFolders.map((name) => name.toLowerCase())
+  return path.some((name) => name.startsWith('.') || programs.includes(name))
 }
 
 /** `Google` with little else than `Chrome` inside is a station too. */

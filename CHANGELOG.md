@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Warm sunlight and shadows. The new `Вигляд` button opens a panel where shadows can be turned off, for example on a weak graphics card; the choice is remembered.
 - Special places have names of their own, such as `Мерія` or `Парк розваг`, in the information window and in a second group of the glossary. A house with git projects inside shows how many there are.
 - The cursor finds the high parts of special places, such as the spire of the town hall, the top of the wheel, the airship and chimneys, and no longer finds the empty air above the market stalls.
+- Pictures, videos and documents inside programs, games and git projects no longer make gardens, cinemas or libraries; only personal files do.
 - In a new city the town hall stands in the middle of its bank, not at the edge of the city.
 
 ## [0.2.0] - 2026-12-27

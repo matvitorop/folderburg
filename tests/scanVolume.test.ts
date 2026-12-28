@@ -165,6 +165,23 @@ test('finds git projects', () => {
   expect(withGit.sort()).toEqual(['project', 'worktree'])
 })
 
+test('finds program libraries by the names of files', () => {
+  write('Editor/core.DLL', 1)
+  write('Editor/icons/a.png', 1)
+  write('notes/dll', 1)
+  write('notes/a.dll.txt', 1)
+  mkdirSync(join(root, 'folders', 'x.dll'), { recursive: true })
+
+  const withLibrary: string[] = []
+  const visit = (node: FolderNode): void => {
+    if (node.hasLibrary) withLibrary.push(node.name)
+    node.children.forEach(visit)
+  }
+  visit(scanVolume(root))
+
+  expect(withLibrary).toEqual(['Editor'])
+})
+
 test('takes modifiedMs from the newest file', () => {
   const newest = new Date('2021-05-06T07:08:09Z')
   const older = new Date('2019-01-01T00:00:00Z')

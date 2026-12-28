@@ -18,6 +18,7 @@ function diskWithOneFile(root: string, denied = false): FolderNode {
     kinds: {},
     ownKinds: {},
     hasGit: false,
+    hasLibrary: false,
     bigFiles: [],
     createdMs: 1000,
     modifiedMs: 2000,

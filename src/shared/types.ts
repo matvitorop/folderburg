@@ -31,6 +31,8 @@ export interface FolderNode {
   ownKinds: KindCounts
   /** An entry named .git is directly inside. */
   hasGit: boolean
+  /** A .dll file is directly inside: the folder belongs to a program. */
+  hasLibrary: boolean
   createdMs: number
   /** The newest file inside; if there are no files, the folder's own date. */
   modifiedMs: number
