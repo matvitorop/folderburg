@@ -33,17 +33,26 @@ const button = (): Locator => page.getByRole('button', { name: 'Вигляд' })
 const panel = (): Locator => page.getByRole('region', { name: 'Вигляд' })
 const shadows = (): Locator => panel().getByRole('switch', { name: 'Тіні' })
 
-/** Lets the scene, which is drawn once per frame, finish. */
-function nextFrames(): Promise<void> {
-  return page.evaluate(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  )
-}
-
-/** The part of the city that no panel covers. */
-async function cityPicture(path?: string): Promise<Buffer> {
-  await nextFrames()
-  return page.screenshot({ path, clip: { x: 0, y: 80, width: 950, height: 700 } })
+/**
+ * Draws the city once more and returns a hash of its pixels. They come from the canvas, so a panel over the city
+ * does not matter: in a small window it covers a large part of a screenshot.
+ */
+function cityPicture(): Promise<string> {
+  return page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
+    const context = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d')!
+    window.cityScene!.highlight(null)
+    // The scene has asked for this frame first. After the frame the canvas is empty.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => {
+        context.drawImage(canvas, 0, 0)
+        resolve()
+      })
+    )
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
+    return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  })
 }
 
 test('the switch of the shadows is on by default and changes the picture', async () => {
@@ -55,11 +64,11 @@ test('the switch of the shadows is on by default and changes the picture', async
 
   await shadows().click()
   await expect(shadows()).not.toBeChecked()
-  expect((await cityPicture()).equals(withShadows)).toBe(false)
+  expect(await cityPicture()).not.toBe(withShadows)
 
   await shadows().click()
   await expect(shadows()).toBeChecked()
-  expect((await cityPicture()).equals(withShadows)).toBe(true)
+  expect(await cityPicture()).toBe(withShadows)
 })
 
 test('the choice is kept after a restart', async () => {
@@ -69,7 +78,7 @@ test('the choice is kept after a restart', async () => {
   await close()
 
   await open()
-  expect((await cityPicture()).equals(without)).toBe(true)
+  expect(await cityPicture()).toBe(without)
   await button().click()
   await expect(shadows()).not.toBeChecked()
 })
@@ -131,7 +140,7 @@ test('shadows are drawn once, not while the camera moves', async () => {
   const before = await cityPicture()
   await page.mouse.move(600, 450)
   await page.mouse.wheel(0, -300)
-  await expect.poll(async () => (await cityPicture()).equals(before)).toBe(false)
+  await expect.poll(cityPicture).not.toBe(before)
   expect(await shadowMaps()).toBe(0)
 
   await button().click()
