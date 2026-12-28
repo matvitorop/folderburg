@@ -20,7 +20,11 @@ unfinished task in the newest plan in docs/superpowers/plans.
 - Use superpowers:executing-plans, for this task only.
 - Write the tests first. Show them failing, then write the code.
 - Never weaken or skip a test. If a test looks wrong, ask.
-- If you need to deviate from the plan, stop and explain why.
+- Small deviations (names, proportions, internal structure): decide,
+  record them and list them in the final report.
+- Stop and ask before anything that weakens a test, changes what the user
+  sees in a way the plan does not describe, hides folders, moves saved
+  places, or adds a dependency.
 
 ## Finishing
 1. Run typecheck, test and e2e. Show the output.
