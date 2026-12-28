@@ -159,6 +159,8 @@ Lots
 - In a new design it gets a block of its own with the demand (longest side + 4)² × 1.5.
   Checked on 120 random cities with 3750 special places: 96% stand on their own block, the rest
   in the same district, in its park or in a suburb; nothing lost, no overlap, none in the water.
+- The town hall stands in the middle of its bank: when land with it is cut in two, its group gets the side
+  that contains the center of the bank or is nearer to it.
 - Special places take their lots before the others.
 - The grid of taken lots must know the longest diagonal of config.specials, not only of houses.
 - With a saved design a special place keeps its lot; the model is scaled down to fit it.

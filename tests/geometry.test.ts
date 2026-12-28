@@ -5,6 +5,7 @@ import {
   clip,
   contains,
   cornersOf,
+  distanceToOutline,
   inset,
   longestAxis,
   polygonsOverlap,
@@ -170,4 +171,14 @@ test('polygons overlap when they cross or one is inside the other', () => {
   expect(polygonsOverlap(inner, RECT)).toBe(true)
   // Inside the notch of the L shape, but not in the shape.
   expect(polygonsOverlap(L_SHAPE, [at(3, 3), at(5, 3), at(5, 5)])).toBe(false)
+})
+
+test('the distance to an outline is 0 inside it', () => {
+  for (const rect of [RECT, reversed(RECT)]) {
+    expect(distanceToOutline(rect, at(5, 3))).toBe(0)
+    expect(distanceToOutline(rect, at(5, 8))).toBeCloseTo(3)
+    // The nearest point is a corner.
+    expect(distanceToOutline(rect, at(15, 9))).toBeCloseTo(5)
+  }
+  expect(distanceToOutline([], at(0, 0))).toBe(Infinity)
 })
