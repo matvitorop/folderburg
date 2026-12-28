@@ -172,6 +172,8 @@ test('shows the city, and zooming in changes the picture', async () => {
 
 for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
   test(`shows a large made-up city: ${style}`, async () => {
+    // Without a graphics card, as in CI, every frame of this city takes about a second or more.
+    test.slow()
     const page = await openCity()
     let seed = 1
     while (styleFor(seed) !== style) seed += 1
