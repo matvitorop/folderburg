@@ -102,19 +102,21 @@ function scanInBackground(input: WorkerInput): Promise<{ city: City; design: Cit
 }
 
 async function refreshCity(plan: CityPlan): Promise<void> {
+  let volumes: Volume[] = []
   try {
-    const built = await scanInBackground({ volumes: await volumesToScan(), known: knownFolders(), plan })
+    volumes = await volumesToScan()
+    const built = await scanInBackground({ volumes, known: knownFolders(), plan })
     const { city } = built
     // Nothing was found: the saved city is better than an empty one.
     if (city.buildings.length === 0) {
-      setStatus({ state: 'failed' })
+      setStatus({ state: 'failed', reason: 'noDrives' })
       return
     }
     snapshot = { version: 4, scannedAtMs: Date.now(), city }
     design = built.design
   } catch (error) {
     console.error('Scan failed:', error)
-    setStatus({ state: 'failed' })
+    setStatus({ state: 'failed', reason: volumes.length > 0 ? 'crashed' : 'noDrives' })
     return
   }
   try {

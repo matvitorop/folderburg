@@ -242,4 +242,5 @@ export interface ScanProgress {
 export type ScanStatus =
   | { state: 'scanning'; progress: ScanProgress | null }
   | { state: 'done' }
-  | { state: 'failed' }
+  /** noDrives: nothing was found; crashed: there are drives, but the scan of them stopped. */
+  | { state: 'failed'; reason: 'noDrives' | 'crashed' }

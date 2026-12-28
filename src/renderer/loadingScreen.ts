@@ -16,6 +16,11 @@ const DRIVE_STATES: Record<ScanProgress['volumes'][number]['state'], string> = {
   done: '✓'
 }
 
+const FAILURES: Record<Extract<ScanStatus, { state: 'failed' }>['reason'], string> = {
+  noDrives: 'Не вдалося знайти жодного диска',
+  crashed: "Не вдалося дослідити комп'ютер"
+}
+
 const nothingYet: ScanProgress = { volumes: [], folders: 0, files: 0, share: 0 }
 
 /** What the user sees on the first start, while there is no city. Plain HTML, so it does not wait for the scene. */
@@ -23,6 +28,7 @@ export function createLoadingScreen(onRetry: () => void): LoadingScreen {
   const screen = find('#loading')
   const progressPart = find('#loading-progress')
   const failurePart = find('#loading-failure')
+  const failureText = find('#loading-failure p')
   const picture = find('#loading-picture')
   const crane = find<SVGElement>('#loading-crane')
   const bar = find('#loading-bar')
@@ -64,6 +70,7 @@ export function createLoadingScreen(onRetry: () => void): LoadingScreen {
   return {
     show(status) {
       const isScanning = status.state === 'scanning'
+      if (status.state === 'failed') failureText.textContent = FAILURES[status.reason]
       screen.hidden = false
       progressPart.hidden = !isScanning
       failurePart.hidden = isScanning

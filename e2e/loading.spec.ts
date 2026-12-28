@@ -161,6 +161,26 @@ test('a missing disk shows the failure, and the button tries again', async () =>
   await expect(screen()).toBeHidden()
 })
 
+test('a scan that crashed is not a missing disk, and the button scans again', async () => {
+  // The app accepts this design, but no city can be built from it, so the background thread really dies.
+  const land = { site: { river: [] }, districts: [null], blocks: [], seats: {} }
+  writeFileSync(join(sandbox.data, 'design.json'), JSON.stringify({ version: 1, lots: {}, land }))
+  await open(sandbox.disk)
+  await expect(page.getByRole('alert')).toContainText("Не вдалося дослідити комп'ютер")
+  await expect(page.getByRole('alert')).not.toContainText('диска')
+
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    window.cityApi.onStatus(({ state }) => seen.push(state))
+  })
+  await retry().click()
+  await expect
+    .poll(() => page.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]))
+    .toEqual(['scanning', 'failed'])
+  await expect(page.getByRole('alert')).toContainText("Не вдалося дослідити комп'ютер")
+})
+
 test('trying again keeps the places of a saved design', async () => {
   const lots = (): Promise<Record<string, Lot>> =>
     page.evaluate(async () => {
