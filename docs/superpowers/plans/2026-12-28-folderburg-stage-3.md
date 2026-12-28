@@ -217,11 +217,11 @@ export const house: Model; export const skyscraper: Model; export const lockedHo
 
 **Interfaces — Produces:** `export const specialModels: Record<SpecialId, Model>`. Reference functions: `townHall`, `wheel`/`carousel`/`tent`/`coaster` (funPark), `garden`, `cinema`, `music` (concertHall), `library`, `workshop`, `panel` (panelHouse), `port`, `market`, `post`, `station`, `store` (warehouse), `recycle` (recycling), `airship` (airfield), `museum`, `castle` (fortress), `factory`.
 
-- [ ] **Step 1: Write failing tests:** every id has a model; every model stays inside its footprint plus 10% (the airship and the smoke may go beyond it, but only higher than 8 units); same input, same pieces; at most 260 pieces per model, the garden and the market up to 330.
-- [ ] **Step 2: Run, see them fail.**
-- [ ] **Step 3: Implement, in three commits of six.** The fun park: the largest game or the landmark is the wheel, the others are a tent, a coaster or a carousel by `hashOf(id)`; the coaster keeps inside its lot. If the lot is smaller than the footprint, scale the whole model by `min(lot.width / width, lot.depth / depth)`, but not below 0.35; below that draw a house with a small sign in the color of the place. A house with `projects > 0` gets a small golden gear on the roof.
-- [ ] **Step 4: e2e** builds a made-up disk with one folder of each kind that can be made there, takes `test-results/specials.png`; open it and compare with the reference pictures.
-- [ ] **Step 5: Commit** each group: `feat: models of special places (n/3)`
+- [x] **Step 1: Write failing tests:** every id has a model; every model stays inside its footprint plus 10% (the airship and the smoke may go beyond it, but only higher than 8 units); same input, same pieces; at most 260 pieces per model, the garden and the market up to 330.
+- [x] **Step 2: Run, see them fail.**
+- [x] **Step 3: Implement, in three commits of six.** The fun park: the largest game or the landmark is the wheel, the others are a tent, a coaster or a carousel by `hashOf(id)`; the coaster keeps inside its lot. If the lot is smaller than the footprint, scale the whole model by `min(lot.width / width, lot.depth / depth)`, but not below 0.35; below that draw a house with a small sign in the color of the place. A house with `projects > 0` gets a small golden gear on the roof.
+- [x] **Step 4: e2e** builds a made-up disk with one folder of each kind that can be made there, takes `test-results/specials.png`; open it and compare with the reference pictures.
+- [x] **Step 5: Commit** each group: `feat: models of special places (n/3)`
 
 ---
 

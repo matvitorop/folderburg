@@ -1,19 +1,25 @@
 import type { SpecialId } from '../../shared/types'
-import { house, type Model } from '../houses'
+import type { Model } from '../houses'
+import { airfield } from './airfield'
 import { cinema } from './cinema'
 import { concertHall } from './concertHall'
+import { factory } from './factory'
+import { fortress } from './fortress'
 import { funPark } from './funPark'
 import { garden } from './garden'
 import { library } from './library'
 import { market } from './market'
+import { museum } from './museum'
 import { panelHouse } from './panelHouse'
 import { port } from './port'
 import { post } from './post'
+import { recycling } from './recycling'
 import { station } from './station'
 import { townHall } from './townHall'
+import { warehouse } from './warehouse'
 import { workshop } from './workshop'
 
-/** Every model fits the footprint from `config.specials`. A place is a house until its model is ready. */
+/** Every model fits the footprint from `config.specials`. */
 export const specialModels: Record<SpecialId, Model> = {
   townHall,
   funPark,
@@ -27,12 +33,12 @@ export const specialModels: Record<SpecialId, Model> = {
   market,
   post,
   station,
-  warehouse: house,
-  recycling: house,
-  airfield: house,
-  museum: house,
-  fortress: house,
-  factory: house
+  warehouse,
+  recycling,
+  airfield,
+  museum,
+  fortress,
+  factory
 }
 
 /** The color that stands for each place, such as on the sign of a house that is too small for a model. */

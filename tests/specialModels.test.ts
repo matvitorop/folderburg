@@ -62,6 +62,13 @@ function around(instances: Instance[]): Box3 {
   return instances.reduce((all, { bounds }) => all.union(bounds), new Box3())
 }
 
+test('every special place has a model and a color', () => {
+  for (const id of ids) {
+    expect(build(id, looks[0]!).parts.length, id).toBeGreaterThan(5)
+    expect(specialColors[id], id).toMatch(/^#[0-9a-f]{6}$/)
+  }
+})
+
 test('a model stays inside its footprint, only the airship and the smoke fly beyond it', () => {
   for (const id of ids) {
     const { width, depth } = config.specials[id]

@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Special folders, such as downloads, git projects, browsers or photo albums, get larger lots of their own in a new city. When such a folder is a whole district, a landmark shows it.
 - Your git projects have buildings of their own even among hundreds of other folders.
 - Buildings look like houses: tile roofs, chimneys, doors towards the street, and more windows where there are more files. Skyscrapers are glass with a golden top, and closed houses have planks across the door.
+- Special folders look like what they are: 18 models such as a town hall for Windows, a port for downloads, a garden for photos, or a fun park with different rides for games. On a small lot the model is smaller, and on a tiny one there is a house with a colored sign. A golden gear on a roof means that your git projects are inside.
 
 ## [0.2.0] - 2026-12-27
 
