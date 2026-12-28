@@ -113,7 +113,14 @@ export interface BuildingLook {
 /** A piece of the city without coordinates. */
 export type Plot =
   | { type: 'district'; id: string; info: PlaceInfo; children: Plot[] }
-  | ({ type: 'building'; id: string; kind: BuildingKind; info: PlaceInfo } & BuildingLook)
+  | ({
+      type: 'building'
+      id: string
+      kind: BuildingKind
+      info: PlaceInfo
+      /** A folder of the user, not of a program, a game or a project. Only such a folder can be the museum. */
+      isPersonal?: boolean
+    } & BuildingLook)
 
 export interface ScannedVolume {
   volume: Volume

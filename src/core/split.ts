@@ -159,6 +159,8 @@ export function splitVolume(
         id: idOf(child.path),
         kind: 'folder',
         info: infoOf(child),
+        // The name of a cache or a tool already says that a program keeps it.
+        isPersonal: role.isPersonal && placeInName(child, around, config) === null,
         special: isChildSurplus ? null : specialFor(child, around, config, isPersonal),
         windows: child.fileCount,
         projects

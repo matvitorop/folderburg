@@ -122,7 +122,7 @@ Rule 12 is only for personal files. It does not apply when the folder or any fol
 
 `isOwnProject`: `hasGit`, and no segment of the path is `AppData`, `Program Files`, `Program Files (x86)`, `ProgramData`, `Windows`, `node_modules` or starts with a dot.
 
-The **museum** needs the whole city, so it is chosen in Task 3: the building of an ordinary folder on the user bank with at least 10 files and the oldest valid `modifiedMs`. Limits for dates are `config.dates`.
+The **museum** needs the whole city, so it is chosen in Task 3: the building of an ordinary personal folder (the same check as for rule 12, and no name of rules 1–10) on the user bank with at least 10 files and the oldest valid `modifiedMs`. Without such a folder there is no museum. Limits for dates are `config.dates`.
 
 One per city, the largest by size: `townHall`, `market`, `museum`, `fortress`. The others that match stay ordinary.
 

@@ -302,7 +302,7 @@ export const config = {
     maxChildrenOfParent: 5,
     /** In the root of the system drive. It and the home folders in it never take the place of a child. */
     usersFolder: 'Users',
-    /** The museum is the oldest folder with at least this many files. */
+    /** The museum is the oldest personal folder with at least this many files. */
     minMuseumFiles: 10
   },
   specials,

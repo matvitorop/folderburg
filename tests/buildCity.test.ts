@@ -153,17 +153,18 @@ interface MadeFolder {
   size?: number
   modifiedMs?: number
   hasGit?: boolean
+  hasLibrary?: boolean
 }
 
 /** A drive with the given folders; those in between are added. */
 function driveWith(folders: MadeFolder[], isSystem = false): ScannedVolume {
   const tree = emptyFolder('C:\\', 'C:\\')
-  for (const { path, files = 20, size = 1000, modifiedMs = NOW, hasGit = false } of folders) {
+  for (const { path, files = 20, size = 1000, modifiedMs = NOW, hasGit = false, hasLibrary = false } of folders) {
     let folder: FolderNode = tree
     for (const name of path.split('\\')) {
       folder = folder.children.find((child) => child.name === name) ?? addFolder(folder, name)
     }
-    Object.assign(folder, { ownFileCount: files, ownSize: size, modifiedMs, hasGit })
+    Object.assign(folder, { ownFileCount: files, ownSize: size, modifiedMs, hasGit, hasLibrary })
   }
   recount(tree)
   return { volume: { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem, usedBytes: 0 }, tree }
@@ -208,6 +209,28 @@ test('the museum is the oldest folder', () => {
   expect(museumOf([...ignored, { path: 'future', modifiedMs: NOW + YEAR }])).toEqual([])
   // The system bank has no museum.
   expect(museumOf([{ path: 'Program Files\\Editor', modifiedMs: NOW - 20 * YEAR }, newer], NOW, true)).toEqual(['C:\\newer'])
+})
+
+test('the museum is a personal folder', () => {
+  const museumOf = (folders: MadeFolder[]): string[] =>
+    pathsOf(buildCity([driveWith(folders, true)], config, { seed: 1 }, computer).city, 'museum')
+  const long = { modifiedMs: NOW - 20 * YEAR }
+  const personal: MadeFolder = { path: 'Users\\me\\Letters', modifiedMs: NOW - 5 * YEAR }
+  const foreign: Record<string, MadeFolder[]> = {
+    'data of a program': [{ path: 'Users\\me\\AppData\\Local\\Editor\\themes', ...long }],
+    'a hidden folder': [{ path: 'Users\\me\\.editor\\themes', ...long }],
+    'Program Files elsewhere': [{ path: 'Old\\Program Files\\Editor', ...long }],
+    'a package': [{ path: 'Old\\node_modules', ...long }],
+    'a part of a game': [{ path: 'Steam\\userdata\\maps', ...long }],
+    'a program': [{ path: 'Editor', hasLibrary: true, ...long }],
+    'a part of a program': [{ path: 'Editor', hasLibrary: true }, { path: 'Editor\\themes', ...long }],
+    'a part of a project': [{ path: 'shop', hasGit: true }, { path: 'shop\\themes', ...long }],
+    'a small cache': [{ path: 'Work\\cache', ...long }]
+  }
+  for (const [name, folders] of Object.entries(foreign)) {
+    expect(museumOf([...folders, personal]), name).toEqual(['C:\\Users\\me\\Letters'])
+    expect(museumOf(folders), name).toEqual([])
+  }
 })
 
 test('buildings know their files and projects', () => {

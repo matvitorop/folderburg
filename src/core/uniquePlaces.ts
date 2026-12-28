@@ -41,9 +41,10 @@ export function settleUniquePlaces<Part extends PlotOnBank>(parts: Part[], nowMs
   return parts.map((part) => ({ ...part, plot: refine(part.plot)[0] ?? part.plot }))
 }
 
-function canBeMuseum({ kind, special, info }: BuildingPlot, nowMs: number, config: Config): boolean {
+function canBeMuseum({ kind, special, info, isPersonal }: BuildingPlot, nowMs: number, config: Config): boolean {
   return (
     kind === 'folder' &&
+    isPersonal === true &&
     special === null &&
     info.fileCount >= config.special.minMuseumFiles &&
     isPossibleDate(info.modifiedMs, nowMs)
