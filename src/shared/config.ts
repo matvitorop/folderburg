@@ -204,6 +204,10 @@ export const config = {
     minKindShare: 0.5,
     /** A folder is the place of its largest child if the child has at least this share of the size. */
     minChildShare: 0.6,
+    /** With more subfolders than this a folder is about more than its largest child. */
+    maxChildrenOfParent: 5,
+    /** In the root of the system drive. It and the home folders in it never take the place of a child. */
+    usersFolder: 'Users',
     /** The museum is the oldest folder with at least this many files. */
     minMuseumFiles: 10
   },

@@ -17,7 +17,8 @@ afterEach(() => {
 const paths = {
   desktop: 'X:\\Cloud\\Робочий стіл',
   downloads: 'Y:\\Downloads',
-  temp: 'X:\\Temp'
+  temp: 'X:\\Temp',
+  home: 'X:\\Users\\me'
 }
 
 test('takes the paths from the system, wherever the folders are', () => {
@@ -29,7 +30,7 @@ test('skips a path that fails', () => {
     if (name === 'downloads') throw new Error("Failed to get 'downloads' path")
     return paths[name]
   }, {})
-  expect(known).toEqual({ desktop: paths.desktop, temp: paths.temp, cloud: [] })
+  expect(known).toEqual({ desktop: paths.desktop, temp: paths.temp, home: paths.home, cloud: [] })
 })
 
 test('finds personal and work cloud folders, each once', () => {

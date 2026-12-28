@@ -1,7 +1,7 @@
 import { beforeAll, expect, test, vi } from 'vitest'
 import { contains, cornersOf, polygonsOverlap, type TurnedRect } from '../src/core/geometry'
 import { createLand } from '../src/core/land'
-import { assignLots, footprintFor, footprintOf, heightFor } from '../src/core/lots'
+import { assignLots, footprintFor, footprintOf, frontOf, heightFor } from '../src/core/lots'
 import { riverSide } from '../src/core/site'
 import { config } from '../src/shared/config'
 import type { CityStyle, Land, LandBlock, Lot, Plot } from '../src/shared/types'
@@ -307,4 +307,30 @@ test('special places take their lots before the others', () => {
   const order = (special: 'station' | null): string[] => Object.keys(assignLots(newcomers(special), land, {}, config))
   expect(order(null).at(-1)).toBe('NEW|X:\\folder11')
   expect(order('station')[0]).toBe('NEW|X:\\folder11')
+})
+
+test('a special place always has its front on the long side, a house on any side', () => {
+  // The street around this block is the nearest on another side of every lot.
+  const outline = [
+    { x: 0, z: 0 },
+    { x: 100, z: 0 },
+    { x: 100, z: 100 },
+    { x: 0, z: 100 }
+  ]
+  const center = { x: 50, z: 50 }
+  const places = [
+    { x: 15, z: 45, house: Math.PI, special: -Math.PI / 2 },
+    { x: 85, z: 55, house: 0, special: Math.PI / 2 },
+    { x: 45, z: 15, house: -Math.PI / 2, special: -Math.PI / 2 },
+    { x: 55, z: 85, house: Math.PI / 2, special: Math.PI / 2 }
+  ]
+  const same = (a: number, b: number): void => expect(Math.cos(a - b)).toBeCloseTo(1)
+  for (const { x, z, house, special } of places) {
+    for (const { width, depth } of [...Object.values(config.specials), { width: 6, depth: 4 }]) {
+      const lot = { x, z, width, depth, turn: 0 }
+      same(frontOf(lot, false, outline, center), house)
+      same(frontOf(lot, true, outline, center), special)
+    }
+  }
+  for (const { width, depth } of Object.values(config.specials)) expect(width).toBeGreaterThan(depth)
 })

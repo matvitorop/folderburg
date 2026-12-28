@@ -2,9 +2,9 @@ import { statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { KnownFolders } from '../shared/types'
 
-type SystemFolder = 'desktop' | 'downloads' | 'temp'
+type SystemFolder = 'desktop' | 'downloads' | 'temp' | 'home'
 
-const SYSTEM_FOLDERS: SystemFolder[] = ['desktop', 'downloads', 'temp']
+const SYSTEM_FOLDERS: SystemFolder[] = ['desktop', 'downloads', 'temp', 'home']
 const CLOUD_VARIABLES = ['OneDrive', 'OneDriveConsumer', 'OneDriveCommercial']
 
 /** Asks the system, because these folders can be moved to OneDrive or have a localized name. */

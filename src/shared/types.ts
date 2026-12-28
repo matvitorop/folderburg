@@ -53,6 +53,8 @@ export interface KnownFolders {
   desktop?: string
   downloads?: string
   temp?: string
+  /** The folder of the user who runs the app. */
+  home?: string
   cloud: string[]
 }
 

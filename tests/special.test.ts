@@ -16,6 +16,7 @@ const onSystem: Surroundings = {
     desktop: `${HOME}\\OneDrive\\Стіл`,
     downloads: 'D:\\Завантаження',
     temp: 'C:\\Scratch',
+    home: 'D:\\Moved home',
     cloud: ['C:\\Sky\\Work files']
   }
 }
@@ -227,6 +228,27 @@ test('a folder is the place of its largest child', () => {
 
   const steam = folder('D:\\SteamLibrary', { size: 1 }, [folder('D:\\SteamLibrary\\steamapps')])
   expect(placeOf(steam, onData)).toBe('funPark')
+})
+
+test('a folder with many subfolders is not the place of its largest child', () => {
+  const vendor = (others: number): FolderNode =>
+    folder('D:\\Vendor', { size: 0 }, [
+      folder('D:\\Vendor\\Mozilla', { size: 900 }),
+      ...Array.from({ length: others }, (_, i) => folder(`D:\\Vendor\\part${i}`, { size: 1 }))
+    ])
+  expect(placeOf(vendor(4), onData)).toBe('station')
+  expect(placeOf(vendor(5), onData)).toBeNull()
+})
+
+test('the home folder and Users are never the place of their largest child', () => {
+  const withTools = (path: string): FolderNode => folder(path, { size: 0 }, [folder(`${path}\\.gradle`)])
+  for (const path of [HOME, 'C:\\Users', 'c:\\users\\Somebody else']) {
+    expect(placeOf(withTools(path)), path).toBeNull()
+  }
+  expect(placeOf(withTools('D:\\Moved home'), onData)).toBeNull()
+  // Folders inside the home folder and folders that are only called so are like any other.
+  for (const path of [`${HOME}\\tools`, 'C:\\Backup\\Users']) expect(placeOf(withTools(path)), path).toBe('factory')
+  expect(placeOf(withTools('D:\\Users'), onData)).toBe('factory')
 })
 
 test('only some places pass to the parent', () => {

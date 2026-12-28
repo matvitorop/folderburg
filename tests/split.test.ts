@@ -340,16 +340,45 @@ test('some special places are never divided', () => {
   for (const name of others) expect(typeAt(divided, `C:\\${name}`), name).toBe('district')
 })
 
-test('a large child does not hide the projects next to it', () => {
-  // The home folder is a factory only because of what is largest in it.
-  const home = (extra: MakeFolder[]): MakeFolder =>
-    folder('me', { children: [folder('.gradle', { ownSize: 1000 }), ...extra] })
-  const plain = splitVolume(disk({ children: [home([folder('notes', { ownSize: 1 })])] }), 100, config)
-  expect(byPath(plain, 'C:\\me').special).toBe('factory')
+test('a home folder with a heavy tool folder is divided', () => {
+  const files = (kind: 'photo' | 'document', size: number): FolderOptions => ({
+    ownSize: size,
+    ownFileCount: 50,
+    ownKinds: { [kind]: 50 }
+  })
+  const home = folder('me', {
+    children: [
+      folder('.gradle', { ownSize: 800, ownFileCount: 500 }),
+      folder('Pictures', files('photo', 120)),
+      folder('Documents', files('document', 80))
+    ]
+  })
+  const users = disk({ children: [folder('Users', { children: [home] })] })
+  const atHome: KnownFolders = { home: 'C:\\Users\\me', cloud: [] }
+  const city = splitVolume(users, 100, config, null, atHome)
 
-  const project = folder('shop', { ownSize: 1, hasGit: true })
-  const city = splitVolume(disk({ children: [home([project])] }), 100, config)
-  expect(byPath(city, 'C:\\me\\shop').special).toBe('workshop')
+  expect(typeAt(city, 'C:\\Users\\me')).toBe('district')
+  expect(byPath(city, 'C:\\Users\\me\\.gradle').special).toBe('factory')
+  expect(byPath(city, 'C:\\Users\\me\\Pictures').special).toBe('garden')
+  expect(byPath(city, 'C:\\Users\\me\\Documents').special).toBe('library')
+  expect(buildingsOf(city)).toHaveLength(3)
+})
+
+test('a folder that is special because of its largest child is an ordinary district when divided', () => {
+  const google = folder('Google', { children: [folder('Chrome', { ownSize: 90 }), folder('Update', { ownSize: 10 })] })
+  const scanned = disk({ children: [google] })
+
+  expect(byPath(splitVolume(scanned, 0, config), 'C:\\Google').special).toBe('station')
+
+  const divided = splitVolume(scanned, 100, config)
+  expect(typeAt(divided, 'C:\\Google')).toBe('district')
+  expect(buildingsOf(divided).map(({ kind, info, special }) => [kind, info.name, special])).toEqual([
+    ['folder', 'Chrome', 'station'],
+    ['folder', 'Update', null]
+  ])
+  // Also in a city that was saved with this district.
+  const saved = splitVolume(scanned, 0, config, designWith(['C:\\', 'C:\\Google'], []))
+  expect(buildingsOf(saved).map(({ kind }) => kind)).toEqual(['folder', 'folder'])
 })
 
 test('loose files can be a special place', () => {

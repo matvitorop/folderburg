@@ -63,13 +63,13 @@ export function kindOf(fileName: string): FileKind | null
 //   kinds: KindCounts      recursive, by number of files
 //   ownKinds: KindCounts   files directly in the folder
 //   hasGit: boolean        an entry named .git is directly inside
-export interface KnownFolders { desktop?: string; downloads?: string; temp?: string; cloud: string[] }
+export interface KnownFolders { desktop?: string; downloads?: string; temp?: string; home?: string; cloud: string[] }
 // WorkerInput gets: known: KnownFolders
 ```
 
 `config.fileKinds`: photo `jpg jpeg png heic heif webp gif raw cr2 cr3 nef arw dng tif tiff bmp`; video `mp4 mkv avi mov wmv webm m4v mts mpg mpeg`; music `mp3 flac wav ogg m4a aac wma opus`; document `pdf doc docx odt rtf txt xls xlsx ods csv ppt pptx odp epub fb2 djvu`; archive `zip rar 7z tar gz iso cab`.
 
-- [x] **Step 1: Write failing tests.** `kindOf`: case does not matter, `photo.JPG` → `photo`, `archive.tar.gz` → `archive`, `Makefile`, `.gitignore` and `a.` → `null`. Scanner: counts add up over subfolders; big files count too; `.git` as a folder and as a file sets `hasGit` only on its parent; the scan opens no file. Partition: kinds of both parts add up to the original. `index.ts`: known folders come from `app.getPath('desktop' | 'downloads' | 'temp')` and from the environment variables `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`; a path that fails is skipped.
+- [x] **Step 1: Write failing tests.** `kindOf`: case does not matter, `photo.JPG` → `photo`, `archive.tar.gz` → `archive`, `Makefile`, `.gitignore` and `a.` → `null`. Scanner: counts add up over subfolders; big files count too; `.git` as a folder and as a file sets `hasGit` only on its parent; the scan opens no file. Partition: kinds of both parts add up to the original. `index.ts`: known folders come from `app.getPath('desktop' | 'downloads' | 'temp' | 'home')` and from the environment variables `OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`; a path that fails is skipped.
 - [x] **Step 2: Run, see them fail. Step 3: Implement.** Keep the scan fast: one lookup in a `Map` per file, no regular expressions. In tests `DISK_CITY_ROOT` has `Desktop` and `Downloads` as its known folders if they exist.
 - [x] **Step 4: Run `npm run typecheck` and `npm test`, green.**
 - [x] **Step 5: Commit** `feat: count files by kind and find git projects`
@@ -109,7 +109,7 @@ export function specialFor(node: FolderNode, around: Surroundings, config: Confi
 | 10 | `recycling` | the known temp folder, `$Recycle.Bin`, folders named `temp`, `tmp`, `cache`, `caches`, `.cache`, `npm-cache` |
 | 11 | `workshop` | `isOwnProject` |
 | 12 | `garden`, `cinema`, `concertHall`, `library`, `warehouse` | at least 30 files of the kind (video: 5, archive: 10) and at least half of all files; photo, video, music, document, archive in this order |
-| 13 | the place of its largest child | only for rules 4–10, if this child has at least 60% of the size (`Google` with `Chrome` inside) |
+| 13 | the place of its largest child | only for rules 4–10, if this child has at least 60% of the size (`Google` with `Chrome` inside) and the folder has at most 5 subfolders; never for `Users` in the root of the system drive and for home folders |
 
 `isOwnProject`: `hasGit`, and no segment of the path is `AppData`, `Program Files`, `Program Files (x86)`, `ProgramData`, `Windows`, `node_modules` or starts with a dot.
 
@@ -132,7 +132,8 @@ One per city, the largest by size: `townHall`, `market`, `museum`, `fortress`. T
 ```ts
 // BuildingKind gets 'landmark'
 // Plot of type 'building' and Building get: special: SpecialId | null; windows: number (its files); projects: number (own projects inside)
-// Building gets: front: number   the direction in which its front looks, like TurnedRect.turn
+// Building gets: front: number   the direction in which its front looks, like TurnedRect.turn:
+//   a special place always on a long side of its lot (the side `width`), an ordinary house on any of the four
 export const footprintOf: (special: SpecialId, config: Config) => { width: number; depth: number }
 // CitySnapshot.version: 4. CityDesign.version stays 1.
 ```
@@ -144,6 +145,8 @@ export const footprintOf: (special: SpecialId, config: Config) => { width: numbe
 ```text
 Split
 - Never divided: townHall, panelHouse, .git, one game, post, station, fortress, factory, recycling.
+- A folder that is special only because of its largest child (rule 13) can always be divided, by the
+  usual rules. Divided, it is an ordinary district without a landmark: only the child stays special.
 - Other special folders may become districts. Such a district gets one extra building of the
   kind 'landmark', id `${districtId}|landmark`: it shows what the district is and has its info.
   Its size counts for the height only, so the sizes of the other buildings still add up.

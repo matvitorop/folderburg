@@ -53,13 +53,17 @@ const CONTENT_RULES: [FileKind, SpecialId][] = [
 
 /** The special place that the folder is, or null for an ordinary one. */
 export function specialFor(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  return specialItself(node, around, config) ?? specialByLargestChild(node, around, config)
+}
+
+/** The same without the largest child: that place moves to the child as soon as the folder is divided. */
+export function specialItself(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
   // Also a folder that could not be read: nothing is known about it.
   if (node.fileCount === 0) return null
   return (
     specialByName(node, around, config) ??
     (isOwnProject(node, around, config) ? 'workshop' : null) ??
-    specialByContent(node.kinds, node.fileCount, config) ??
-    specialByLargestChild(node, around, config)
+    specialByContent(node.kinds, node.fileCount, config)
   )
 }
 
@@ -85,6 +89,8 @@ export function isOwnProject(node: FolderNode, _around: Surroundings, config: Co
 
 /** `Google` with little else than `Chrome` inside is a station too. */
 function specialByLargestChild(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  if (node.fileCount === 0 || node.children.length > config.special.maxChildrenOfParent) return null
+  if (isHomeOrUsers(node, around, config)) return null
   let largest: FolderNode | null = null
   for (const child of node.children) {
     if (child.size > (largest?.size ?? 0)) largest = child
@@ -92,6 +98,15 @@ function specialByLargestChild(node: FolderNode, around: Surroundings, config: C
   if (!largest || largest.size < node.size * config.special.minChildShare) return null
   const rule = ruleFor(largest, around, config)
   return rule?.passesToParent ? rule.place : null
+}
+
+/** Somebody's home folder, or the folder with all of them. */
+function isHomeOrUsers({ path }: FolderNode, { volume, known }: Surroundings, config: Config): boolean {
+  const segments = segmentsOf(path)
+  if (isSame(segments, known.home)) return true
+  if (!volume.isSystem) return false
+  const users = [...segmentsOf(volume.root), config.special.usersFolder.toLowerCase()]
+  return segments.length <= users.length + 1 && users.every((name, i) => name === segments[i])
 }
 
 function ruleFor(node: FolderNode, around: Surroundings, config: Config): NameRule | undefined {

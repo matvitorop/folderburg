@@ -10,13 +10,14 @@ import type {
   SpecialId
 } from '../shared/types'
 import { kindOf } from './fileKinds'
-import { isOwnProject, specialByContent, specialByName, specialFor, type Surroundings } from './special'
+import { isOwnProject, specialByContent, specialFor, specialItself, type Surroundings } from './special'
 
 type BuildingPlot = Extract<Plot, { type: 'building' }>
 
 /** A folder building that may still be replaced with a district. */
 interface Candidate {
   node: FolderNode
+  /** The place that the district will have a landmark of. */
   special: SpecialId | null
   hasProjects: boolean
   siblings: Plot[]
@@ -105,24 +106,24 @@ export function splitVolume(
     const folders = [...node.children].sort(largestFirst)
     const { separate, merged } = divideFolders(folders)
     for (const child of separate) {
-      const childSpecial = specialFor(child, around, config)
+      const itself = specialItself(child, around, config)
       // A project inside a project is a part of it.
-      const projects = childSpecial === 'workshop' ? 0 : (projectsIn.get(child) ?? 0)
+      const projects = itself === 'workshop' ? 0 : (projectsIn.get(child) ?? 0)
       if (savedDistricts) {
         if (savedDistricts.has(idOf(child.path)) && hasContent(child)) {
-          plots.push(districtOf(child, unfold(child, child.name, childSpecial)))
+          plots.push(districtOf(child, unfold(child, child.name, itself)))
           continue
         }
-      } else if (canSplit(child, volume.root) && !staysWhole(child, childSpecial, projects > 0)) {
+      } else if (canSplit(child, volume.root) && !(itself && NEVER_DIVIDED.includes(itself))) {
         const hasProjects = projects > 0
-        candidates.push({ node: child, special: childSpecial, hasProjects, siblings: plots, index: plots.length })
+        candidates.push({ node: child, special: itself, hasProjects, siblings: plots, index: plots.length })
       }
       plots.push({
         type: 'building',
         id: idOf(child.path),
         kind: 'folder',
         info: infoOf(child),
-        special: childSpecial,
+        special: itself ?? specialFor(child, around, config),
         windows: child.fileCount,
         projects
       })
@@ -146,15 +147,6 @@ export function splitVolume(
   function landmarkOf(node: FolderNode, special: SpecialId): BuildingPlot {
     const id = `${idOf(node.path)}|landmark`
     return { type: 'building', id, kind: 'landmark', info: infoOf(node), special, windows: node.fileCount, projects: 0 }
-  }
-
-  /**
-   * A folder that is special only because of its largest child is still divided
-   * if there are projects next to that child.
-   */
-  function staysWhole(node: FolderNode, special: SpecialId | null, hasProjects: boolean): boolean {
-    if (!special || !NEVER_DIVIDED.includes(special)) return false
-    return !hasProjects || specialByName(node, around, config) !== null
   }
 
   /**
