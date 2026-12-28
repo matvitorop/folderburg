@@ -155,6 +155,31 @@ const specials: Record<SpecialId, { width: number; depth: number }> = {
   factory: { width: 26, depth: 18 }
 }
 
+/**
+ * How high the cursor finds a special place, on a lot of full size: the main part of its model.
+ * The model is always the same, so the size of the folder does not matter here.
+ */
+const specialHeights: Record<SpecialId, number> = {
+  townHall: 30,
+  funPark: 12,
+  garden: 4,
+  cinema: 14,
+  concertHall: 8,
+  library: 14,
+  workshop: 8,
+  panelHouse: 16,
+  port: 13,
+  market: 5,
+  post: 15,
+  station: 11,
+  warehouse: 4.5,
+  recycling: 8,
+  airfield: 18,
+  museum: 10.5,
+  fortress: 12,
+  factory: 11
+}
+
 function words(list: string): string[] {
   return list.split(' ')
 }
@@ -212,6 +237,11 @@ export const config = {
     minMuseumFiles: 10
   },
   specials,
+  specialModels: {
+    heights: specialHeights,
+    /** A model is scaled down to a small lot, but never below this: there stands a house with a sign. */
+    minScale: 0.35
+  },
   /** Sides of the smallest and the largest building, if they were square. */
   minFootprint: 3,
   maxFootprint: 14,

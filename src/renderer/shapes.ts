@@ -55,8 +55,8 @@ export interface Wall {
 export interface PieceList extends Pieces {
   readonly parts: Part[]
   readonly walls: Wall[]
-  /** The next pieces stand here; the turn is from +x towards +z. */
-  moveTo(position: Vec3, turn: number): void
+  /** The next pieces stand here; the turn is from +x towards +z, the scale is for whole models. */
+  moveTo(position: Vec3, turn: number, scale?: number): void
 }
 
 const UP = new Vector3(0, 1, 0)
@@ -73,10 +73,10 @@ export function createPieces(): PieceList {
   return {
     parts,
     walls,
-    moveTo(position, turn) {
+    moveTo(position, turn, scale = 1) {
       // three.js turns the other way.
       const rotation = new Quaternion().setFromAxisAngle(UP, -turn)
-      base.compose(new Vector3(...position), rotation, new Vector3(1, 1, 1))
+      base.compose(new Vector3(...position), rotation, new Vector3(scale, scale, scale))
     },
     add(shape, position, size, color, rotation) {
       const turn = rotation ? new Quaternion().setFromEuler(new Euler(...rotation)) : NO_TURN

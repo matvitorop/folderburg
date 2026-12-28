@@ -11,6 +11,8 @@ export interface ModelInput {
   files: number
   /** The same seed always gives the same look. */
   seed: number
+  /** The main one of its kind in the city; only the fun park looks different then. */
+  isMain?: boolean
 }
 
 /** Stands on y = 0, its front looks to -z. */
@@ -49,6 +51,18 @@ export function wallTop(height: number): number {
   return Math.max(config.houses.minWall, height)
 }
 
+/** The highest point in the middle of the roof of a house, without its antenna. */
+export function roofTop({ width, depth, height }: Pick<ModelInput, 'width' | 'depth' | 'height'>): number {
+  const { corniceFrom, stepsFrom } = config.houses
+  if (height < corniceFrom) return wallTop(height) + tiledRoof(width, depth)
+  return height < stepsFrom ? height + 2.9 : height + 0.4
+}
+
+/** How high a tile roof is. */
+function tiledRoof(width: number, depth: number): number {
+  return Math.min(width, depth) * 0.48
+}
+
 export const house: Model = (pieces, input) => {
   const { corniceFrom, stepsFrom } = config.houses
   if (input.height < corniceFrom) tiledHouse(pieces, input)
@@ -65,7 +79,7 @@ function tiledHouse(pieces: Pieces, { width, depth, height, files, seed }: Model
   const share = windowShare(files, placesOn(width, depth, top))
   pieces.wall([0, -foundation, 0], [width, top + foundation, depth], wall, { share, style: 'house' })
 
-  const roof = Math.min(width, depth) * 0.48
+  const roof = tiledRoof(width, depth)
   if (random() < 0.2) pieces.add('pyramid', [0, top, 0], [width * EAVES, roof, depth * EAVES], tile)
   // The ridge goes along the longer side.
   else if (width >= depth) pieces.add('gable', [0, top, 0], [width * EAVES, roof, depth * EAVES], tile)

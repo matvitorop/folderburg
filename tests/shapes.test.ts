@@ -1,4 +1,4 @@
-import { Box3, InstancedMesh, Raycaster, Vector3, type Mesh, type Object3D } from 'three'
+import { Box3, InstancedMesh, Raycaster, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { createBuildingView } from '../src/renderer/buildingView'
 import { house, lockedHouse, skyscraper, type Model } from '../src/renderer/houses'
@@ -6,6 +6,7 @@ import { createPieces, geometryOf, shapes, type PieceList } from '../src/rendere
 import { windowGrid } from '../src/renderer/walls'
 import { config } from '../src/shared/config'
 import type { Building } from '../src/shared/types'
+import { boundsOf, buildingOf, visibleMeshes } from './helpers/pieces'
 
 interface Size {
   width: number
@@ -25,42 +26,6 @@ function build(model: Model, size: Size, seed = 1, files = 20): PieceList {
   const pieces = createPieces()
   model(pieces, { ...size, files, seed })
   return pieces
-}
-
-/** What the pieces really cover, turned ones too. */
-function boundsOf({ parts, walls }: PieceList): Box3 {
-  const bounds = new Box3()
-  const add = (shape: (typeof shapes)[number], matrix: PieceList['parts'][number]['matrix']): void => {
-    const geometry = geometryOf(shape).applyMatrix4(matrix)
-    geometry.computeBoundingBox()
-    bounds.union(geometry.boundingBox!)
-  }
-  for (const { shape, matrix } of parts) add(shape, matrix)
-  for (const { matrix } of walls) add('box', matrix)
-  return bounds
-}
-
-function buildingOf(id: string, more: Partial<Building> = {}): Building {
-  return {
-    id,
-    kind: 'folder',
-    lot: { x: 0, z: 0, width: 8, depth: 4, turn: 0 },
-    front: -Math.PI / 2,
-    height: 10,
-    info: { name: id, path: `X:\\${id}`, size: 1, fileCount: 1, createdMs: 0, modifiedMs: 0, denied: false },
-    special: null,
-    windows: 20,
-    projects: 0,
-    ...more
-  }
-}
-
-function visibleMeshes(object: Object3D): Mesh[] {
-  const found: Mesh[] = []
-  object.traverseVisible((child) => {
-    if ('isMesh' in child) found.push(child as Mesh)
-  })
-  return found
 }
 
 test('every shape fills a cube of size 1, so that sizes mean the same for all of them', () => {
