@@ -283,6 +283,8 @@ export const config = {
     enoughFiles,
     /** The kind must be at least this share of all files. */
     minKindShare: 0.5,
+    /** Only this many subfolders of one folder, the largest, are special because of each kind. */
+    maxOfKindInFolder: 2,
     /** A folder is the place of its largest child if the child has at least this share of the size. */
     minChildShare: 0.6,
     /** With more subfolders than this a folder is about more than its largest child. */

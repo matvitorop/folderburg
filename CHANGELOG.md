@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Special places have names of their own, such as `Мерія` or `Парк розваг`, in the information window and in a second group of the glossary. A house with git projects inside shows how many there are.
 - The cursor finds the high parts of special places, such as the spire of the town hall, the top of the wheel, the airship and chimneys, and no longer finds the empty air above the market stalls.
 - Pictures, videos and documents inside programs, games and git projects no longer make gardens, cinemas or libraries; only personal files do.
+- One folder has at most two gardens, two cinemas and so on: its largest ones. The other folders of the same kind are ordinary houses, and a garden inside a garden has no landmark of its own. Games and git projects are not limited.
 - In a new city the town hall stands in the middle of its bank, not at the edge of the city.
 
 ## [0.2.0] - 2026-12-27

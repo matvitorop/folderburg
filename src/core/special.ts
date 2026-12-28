@@ -51,6 +51,11 @@ const CONTENT_RULES: [FileKind, SpecialId][] = [
   ['archive', 'warehouse']
 ]
 
+/** Whether folders become this place because of the kind of their files, and never by name. */
+export function isPlaceByContent(place: SpecialId): boolean {
+  return CONTENT_RULES.some(([, byContent]) => byContent === place)
+}
+
 /** The special place that the folder is, or null for an ordinary one. */
 export function specialFor(
   node: FolderNode,

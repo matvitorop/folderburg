@@ -10,16 +10,33 @@ import type {
   SpecialId
 } from '../shared/types'
 import { kindOf } from './fileKinds'
-import { holdsPersonalFiles, isOwnProject, specialByContent, specialFor, specialItself, type Surroundings } from './special'
+import {
+  holdsPersonalFiles,
+  isOwnProject,
+  isPlaceByContent,
+  specialByContent,
+  specialFor,
+  specialItself,
+  type Surroundings
+} from './special'
 
 type BuildingPlot = Extract<Plot, { type: 'building' }>
+
+/** What a folder is when its contents become plots. */
+interface Role {
+  special: SpecialId | null
+  /** False for programs, games and projects, and for everything inside them. */
+  isPersonal: boolean
+  /** Would be a special place by its content, but the folder around it has enough larger ones. */
+  isSurplus: boolean
+  /** The places that have a landmark in a district above. */
+  landmarksAbove: ReadonlySet<SpecialId>
+}
 
 /** A folder building that may still be replaced with a district. */
 interface Candidate {
   node: FolderNode
-  /** The place that the district will have a landmark of. */
-  special: SpecialId | null
-  isPersonal: boolean
+  role: Role
   hasProjects: boolean
   siblings: Plot[]
   index: number
@@ -35,6 +52,9 @@ const NEVER_DIVIDED: readonly SpecialId[] = [
   'factory',
   'recycling'
 ]
+
+/** Every project and every game says something of its own, however many there are. */
+const UNLIMITED: readonly SpecialId[] = ['workshop', 'funPark']
 
 /** Shares the building limit between volumes: min for each, the rest in proportion to size. */
 export function allocateQuotas(sizes: number[], total: number, min: number): number[] {
@@ -72,24 +92,23 @@ export function splitVolume(
   const projectsIn = countProjects(tree, around, config)
   const idOf = (path: string): string => `${volume.id}|${path}`
 
-  /**
-   * Turns the contents of a folder into plots and remembers which of them can be split later.
-   * `isPersonal` is false inside programs, games and projects.
-   */
-  function unfold(node: FolderNode, name: string, special: SpecialId | null, isPersonal: boolean): Plot[] {
+  /** Turns the contents of a folder into plots and remembers which of them can be split later. */
+  function unfold(node: FolderNode, name: string, { special, isPersonal, isSurplus, landmarksAbove }: Role): Plot[] {
     const plots: Plot[] = []
-    if (special) {
+    const landmarks = special ? new Set([...landmarksAbove, special]) : landmarksAbove
+    if (special && (!landmarksAbove.has(special) || UNLIMITED.includes(special))) {
       plots.push(landmarkOf(node, special))
     }
     if (node.ownFileCount > 0) {
-      const looseSpecial = isPersonal ? specialByContent(looseKinds(node), node.ownFileCount, config) : null
+      const looseSpecial =
+        isPersonal && !isSurplus ? specialByContent(looseKinds(node), node.ownFileCount, config) : null
       plots.push({
         type: 'building',
         id: `${idOf(node.path)}|loose`,
         kind: 'loose',
         info: { ...infoOf(node), name: `Файли в «${name}»`, size: node.ownSize, fileCount: node.ownFileCount },
-        // The landmark already says it.
-        special: looseSpecial === special ? null : looseSpecial,
+        // A landmark already says it.
+        special: looseSpecial && landmarks.has(looseSpecial) ? null : looseSpecial,
         windows: node.ownFileCount,
         projects: 0
       })
@@ -109,33 +128,37 @@ export function splitVolume(
 
     const folders = [...node.children].sort(largestFirst)
     const { separate, merged } = divideFolders(folders)
+    const ofKind = new Map<SpecialId, number>()
+    // The largest come first.
     for (const child of separate) {
-      const itself = specialItself(child, around, config, isPersonal)
-      const isChildPersonal = isPersonal && holdsPersonalFiles(child, around, config)
+      const found = specialItself(child, around, config, isPersonal)
+      const same = found ? (ofKind.get(found) ?? 0) : 0
+      if (found) ofKind.set(found, same + 1)
+      const isChildSurplus = found !== null && isPlaceByContent(found) && same >= config.special.maxOfKindInFolder
+      const itself = isChildSurplus ? null : found
+      const role: Role = {
+        special: itself,
+        isPersonal: isPersonal && holdsPersonalFiles(child, around, config),
+        isSurplus: isChildSurplus,
+        landmarksAbove: landmarks
+      }
       // A project inside a project is a part of it.
       const projects = itself === 'workshop' ? 0 : (projectsIn.get(child) ?? 0)
       if (savedDistricts) {
         if (savedDistricts.has(idOf(child.path)) && hasContent(child)) {
-          plots.push(districtOf(child, unfold(child, child.name, itself, isChildPersonal)))
+          plots.push(districtOf(child, unfold(child, child.name, role)))
           continue
         }
       } else if (canSplit(child, volume.root) && !(itself && NEVER_DIVIDED.includes(itself))) {
         const hasProjects = projects > 0
-        candidates.push({
-          node: child,
-          special: itself,
-          isPersonal: isChildPersonal,
-          hasProjects,
-          siblings: plots,
-          index: plots.length
-        })
+        candidates.push({ node: child, role, hasProjects, siblings: plots, index: plots.length })
       }
       plots.push({
         type: 'building',
         id: idOf(child.path),
         kind: 'folder',
         info: infoOf(child),
-        special: itself ?? specialFor(child, around, config, isPersonal),
+        special: isChildSurplus ? null : specialFor(child, around, config, isPersonal),
         windows: child.fileCount,
         projects
       })
@@ -187,15 +210,20 @@ export function splitVolume(
   }
 
   // A drive is not a folder, so it is never a special place.
-  const children = unfold(tree, volume.label, null, holdsPersonalFiles(tree, around, config))
+  const children = unfold(tree, volume.label, {
+    special: null,
+    isPersonal: true,
+    isSurplus: false,
+    landmarksAbove: new Set()
+  })
   let buildings = children.length
   let projectFolders = 0
   while (buildings < quota) {
     const next = takeNext(candidates, projectFolders < config.maxProjectFolders)
     if (!next) break
-    const { node, special, isPersonal, hasProjects, siblings, index } = next
+    const { node, role, hasProjects, siblings, index } = next
     if (hasProjects) projectFolders += 1
-    const contents = unfold(node, node.name, special, isPersonal)
+    const contents = unfold(node, node.name, role)
     siblings[index] = districtOf(node, contents)
     buildings += contents.length - 1
   }

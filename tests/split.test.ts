@@ -426,6 +426,83 @@ test('pictures inside programs and projects are not gardens', () => {
   expect(byPath(splitVolume(disk({ children: [loose] }), 100, config), 'C:\\Viewer|loose').special).toBeNull()
 })
 
+const album = (name: string, size: number, children: MakeFolder[] = []): MakeFolder =>
+  folder(name, { ownSize: size, ownFileCount: 40, ownKinds: { photo: 40 }, children })
+
+const countOf = (buildings: Building[], special: Building['special'], kind: Building['kind']): number =>
+  buildings.filter((building) => building.special === special && building.kind === kind).length
+
+test('not more than two gardens in one folder', () => {
+  const photos = folder('Photos', { children: range(40).map((i) => album(`a${i}`, 100 + i)) })
+  const buildings = buildingsOf(splitVolume(disk({ children: [photos] }), 41, config))
+
+  expect(countOf(buildings, 'garden', 'landmark')).toBe(1)
+  expect(buildings.filter(({ kind, special }) => kind === 'folder' && special === 'garden').map(({ info }) => info.name)).toEqual([
+    'a39',
+    'a38'
+  ])
+  expect(countOf(buildings, null, 'folder')).toBe(38)
+  expect(buildings).toHaveLength(41)
+})
+
+test('every kind has two places of its own, and every folder too', () => {
+  const songs = (name: string): MakeFolder => folder(name, { ownSize: 5, ownFileCount: 40, ownKinds: { music: 40 } })
+  const mixed = (name: string): MakeFolder =>
+    folder(name, { ownSize: 1, ownFileCount: 900, children: [...range(3).map((i) => album(`a${i}`, 9)), ...range(3).map((i) => songs(`s${i}`))] })
+  const buildings = buildingsOf(splitVolume(disk({ children: [mixed('one'), mixed('two')] }), 100, config))
+  expect(countOf(buildings, 'garden', 'folder')).toBe(4)
+  expect(countOf(buildings, 'concertHall', 'folder')).toBe(4)
+})
+
+test('a garden inside a garden has no landmark', () => {
+  const inner = (name: string): MakeFolder => album(name, 50, [album(`${name} raw`, 20)])
+  const photos = album('Photos', 10, [inner('a'), inner('b'), inner('c')])
+  const city = splitVolume(disk({ children: [photos] }), 100, config)
+
+  for (const name of ['a', 'b', 'c']) {
+    expect(typeAt(city, `C:\\Photos\\${name}`)).toBe('district')
+    // The landmark of the whole album already says it.
+    expect(byPath(city, `C:\\Photos\\${name}|loose`).special, name).toBeNull()
+  }
+  expect(buildingsOf(city).filter(({ kind }) => kind === 'landmark').map(({ info }) => info.name)).toEqual(['Photos'])
+  // A library of songs is not a garden, so it says something new.
+  const songs = folder('songs', {
+    ownSize: 30,
+    ownFileCount: 30,
+    ownKinds: { music: 30 },
+    children: [folder('more', { ownSize: 5, ownFileCount: 9, ownKinds: { music: 9 } })]
+  })
+  const both = buildingsOf(splitVolume(disk({ children: [album('Photos', 10, [inner('a'), songs])] }), 100, config))
+  expect(both.filter(({ kind }) => kind === 'landmark').map(({ special }) => special).sort()).toEqual(['concertHall', 'garden'])
+})
+
+test('a divided third garden is an ordinary district', () => {
+  const albums = range(3).map((i) => album(`a${i}`, 100 - i, [folder('notes', { ownSize: 1 })]))
+  const scanned = disk({ children: albums })
+  const saved = designWith(['C:\\', 'C:\\a0', 'C:\\a1', 'C:\\a2'], [])
+  for (const city of [splitVolume(scanned, 100, config), splitVolume(scanned, 0, config, saved)]) {
+    const buildings = buildingsOf(city)
+    expect(buildings.filter(({ special }) => special === 'garden').map(({ id }) => id)).toEqual([
+      'AAAA1111|C:\\a0|landmark',
+      'AAAA1111|C:\\a1|landmark'
+    ])
+    expect(typeAt(city, 'C:\\a2')).toBe('district')
+  }
+})
+
+test('games and projects are not limited', () => {
+  const games = range(40).map((i) => folder(`game${i}`, { ownSize: 100 + i }))
+  const library = folder('steamapps', { children: [folder('common', { children: games })] })
+  const buildings = buildingsOf(splitVolume(disk({ children: [library] }), 100, config))
+  expect(countOf(buildings, 'funPark', 'folder')).toBe(40)
+
+  const projects = range(5).map((i) =>
+    folder(`p${i}`, { ownSize: 9, hasGit: true, children: [folder('part', { ownSize: 5, hasGit: true, children: twoChildren(4) })] })
+  )
+  const workshops = buildingsOf(splitVolume(disk({ children: projects }), 100, config))
+  expect(countOf(workshops, 'workshop', 'landmark')).toBe(10)
+})
+
 test('projects do not hide', () => {
   const others = range(200).map((i) => folder(`f${i}`, { ownSize: 1000 + i }))
   const small = folder('tiny', { ownSize: 1, hasGit: true })

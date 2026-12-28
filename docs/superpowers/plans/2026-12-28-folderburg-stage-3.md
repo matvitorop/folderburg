@@ -157,6 +157,10 @@ Split
 - Other special folders may become districts. Such a district gets one extra building of the
   kind 'landmark', id `${districtId}|landmark`: it shows what the district is and has its info.
   Its size counts for the height only, so the sizes of the other buildings still add up.
+- Among the direct subfolders of one folder only the two largest of each content kind (rule 12) are special.
+  The others are ordinary houses, and their loose files are not that place either.
+- A district gets no landmark if a district above it already has a landmark of the same kind.
+  Own projects and games are not limited.
 - Own projects never go into the merged building, up to config.maxProjects = 60, newest first.
 - Folders with own projects inside are divided first, before larger ones, up to 40 of them.
 - A building with own projects inside that is not a workshop itself keeps their number in `projects`.
