@@ -5,21 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Buildings now show what your folders are. After the update your city keeps its design: no street and no building moves. Special places appear at once on the lots they have, often smaller than they should be. Press `Перебудувати місто` to give them their full size and land of their own; that also moves everything else.
+
+The first launch of this version scans the drives again before it shows the city.
+
 ### Added
 
-- Special folders, such as downloads, git projects, browsers or photo albums, get larger lots of their own in a new city. When such a folder is a whole district, a landmark shows it.
-- Your git projects have buildings of their own even among hundreds of other folders.
-- Buildings look like houses: tile roofs, chimneys, doors towards the street, and more windows where there are more files. Skyscrapers are glass with a golden top, and closed houses have planks across the door.
-- Special folders look like what they are: 18 models such as a town hall for Windows, a port for downloads, a garden for photos, or a fun park with different rides for games. On a small lot the model is smaller, and on a tiny one there is a house with a colored sign. A golden gear on a roof means that your git projects are inside.
-- Warm sunlight and shadows. The new `Вигляд` button opens a panel where shadows can be turned off, for example on a weak graphics card; the choice is remembered.
-- Special places have names of their own, such as `Мерія` or `Парк розваг`, in the information window and in a second group of the glossary. A house with git projects inside shows how many there are.
-- The cursor finds the high parts of special places, such as the spire of the town hall, the top of the wheel, the airship and chimneys, and no longer finds the empty air above the market stalls.
-- Pictures, videos and documents inside programs, games and git projects no longer make gardens, cinemas or libraries; only personal files do.
-- One folder has at most two gardens, two cinemas and so on: its largest ones. The other folders of the same kind are ordinary houses, and a garden inside a garden has no landmark of its own. Games and git projects are not limited.
-- In a new city a special place is as large as its folder deserves: under 100 MB and under 2 GB its lot and its model are smaller. An antivirus, browser, messenger, developer tool or cache under 50 MB is an ordinary house.
-- There are three different gardens: with flower beds and a greenhouse, an orchard, and a park with a pond and a pavilion.
-- In a new city the town hall stands in the middle of its bank, not at the edge of the city.
-- The first start shows what is happening: a row of houses that grows with the scan, how much is done, the state of every drive, and the number of folders and files. If no drive is found, a button tries again.
+- 18 special places that you can recognize from above, such as a town hall for Windows, a port for downloads, a market for the desktop, a fun park for games, workshops for your git projects, and gardens, cinemas and libraries for your photos, videos and documents. The oldest of your personal folders is a museum.
+- Special places have names of their own in the information window, and a second group in the glossary explains them.
+- Your git projects are visible even among hundreds of other folders. A golden gear on a roof means that there are projects inside, and the information window says how many.
+- A screen for the first launch: a row of houses grows with the scan, and you see how much is done, the state of every drive, and the number of folders and files. If no drive is found or the scan stops, it says so and a button tries again.
+- The `Вигляд` button opens a panel where shadows can be turned off, for example on a weak graphics card. The choice is remembered.
+
+### Changed
+
+- Buildings are houses instead of plain blocks: they have tile roofs, chimneys and doors towards the street, and more files mean more windows. Skyscrapers are glass with a golden top, and closed houses have planks across the door.
+- The city has warm sunlight and shadows.
+- In a narrow window the buttons show only their icons.
 
 ## [0.2.0] - 2026-12-27
 
