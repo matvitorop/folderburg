@@ -262,6 +262,8 @@ test('fits into a small window', async () => {
 test('the counter is announced at most every 10 seconds', async () => {
   await openWithoutCity()
   await page.clock.install()
+  // On a slow computer the window also sees the real scan of the empty disk, and announces it.
+  await page.clock.fastForward(60_000)
   const announced = page.locator('#loading-announcement')
   await expect(announced).toHaveAttribute('role', 'status')
   await expect(page.locator('#loading-counter')).not.toHaveAttribute('aria-live')
