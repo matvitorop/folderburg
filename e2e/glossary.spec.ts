@@ -50,10 +50,11 @@ async function pointOverCity(): Promise<{ x: number; y: number }> {
   return point
 }
 
-test('explains all nine names', async () => {
+test('explains all 27 names in two groups', async () => {
   await expect(panel).toBeHidden()
   await button.click()
   await expect(panel).toBeVisible()
+  await expect(panel.getByRole('heading', { level: 3 })).toHaveText(['Частини міста', 'Особливі місця'])
   await expect(panel.locator('dt')).toHaveText([
     "Місто · увесь комп'ютер",
     'Округ · диск',
@@ -63,7 +64,25 @@ test('explains all nine names', async () => {
     'Хмарочос · великий файл',
     'Гуртожиток · файли без папки',
     'Приватний сектор · багато малих папок',
-    'Зачинений будинок · немає доступу'
+    'Зачинений будинок · немає доступу',
+    'Мерія · Windows',
+    'Парк розваг · ігри',
+    'Сад · фото',
+    'Кінотеатр · відео',
+    'Філармонія · музика',
+    'Бібліотека · документи',
+    'Майстерня · проєкт із git',
+    'Панелька · node_modules',
+    'Порт · завантаження',
+    'Ринок · робочий стіл',
+    'Пошта · листи й повідомлення',
+    'Вокзал · браузер',
+    'Склади · архіви',
+    'Сортувальна · тимчасове й кеш',
+    'Повітряний порт · хмарна папка',
+    'Музей · найстаріша папка',
+    'Фортеця · антивірус',
+    'Завод · інструменти розробника'
   ])
   await expect(panel).toContainText('Один файл понад 5 ГБ.')
   await page.screenshot({ path: 'test-results/glossary.png' })
@@ -103,10 +122,23 @@ test('scrolls in a low window', async () => {
   if (!box) throw new Error('The glossary has no size')
   expect(box.y + box.height).toBeLessThanOrEqual(300)
 
-  const last = panel.getByText('Windows не дозволяє зазирнути всередину.')
+  const last = panel.getByText('Програми, якими створюють інші програми.')
   await expect(last).not.toBeInViewport()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 20)
   await page.mouse.wheel(0, 3000)
+  await expect(last).toBeInViewport()
+})
+
+test('scrolls to the special places with the keyboard', async () => {
+  await resizeTo(500, 300)
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await expect(panel.getByRole('group', { name: 'Глосарій' })).toBeFocused()
+  const last = panel.getByText('Програми, якими створюють інші програми.')
+  await expect(last).not.toBeInViewport()
+  await page.keyboard.press('End')
   await expect(last).toBeInViewport()
 })
 

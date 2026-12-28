@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { scanVolume, type ScanFs } from '../src/main/scan/scanVolume'
+import type { FolderNode } from '../src/shared/types'
 
 const realFs: ScanFs = {
   readdirSync: (path) => readdirSync(path, { withFileTypes: true }),
@@ -122,6 +123,63 @@ test('puts a large file into bigFiles', () => {
   expect(tree.bigFiles).toHaveLength(1)
   expect(tree.bigFiles[0]).toMatchObject({ name: 'movie.bin', size: 10 })
   expect(tree).toMatchObject({ size: 10, fileCount: 1, ownSize: 0, ownFileCount: 0 })
+})
+
+test('counts files by kind over subfolders', () => {
+  write('a.JPG', 1)
+  write('notes', 1)
+  write('sub/b.png', 1)
+  write('sub/deep/c.mp3', 1)
+  write('sub/deep/d.mp3', 1)
+
+  const tree = scanVolume(root)
+
+  expect(tree.ownKinds).toEqual({ photo: 1 })
+  expect(tree.kinds).toEqual({ photo: 2, music: 2 })
+  expect(tree.children[0]).toMatchObject({ ownKinds: { photo: 1 }, kinds: { photo: 1, music: 2 } })
+})
+
+test('counts the kind of a large file too', () => {
+  write('movie.mkv', 10)
+
+  const tree = scanVolume(root, { towerBytes: 8 })
+
+  expect(tree.bigFiles).toHaveLength(1)
+  expect(tree).toMatchObject({ ownKinds: { video: 1 }, kinds: { video: 1 } })
+})
+
+test('finds git projects', () => {
+  write('code/project/.git/HEAD', 1)
+  // In a worktree .git is a file.
+  write('code/worktree/.git', 1)
+  write('code/plain/.gitignore', 1)
+  write('code/plain/src/a.ts', 1)
+
+  const withGit: string[] = []
+  const visit = (node: FolderNode): void => {
+    if (node.hasGit) withGit.push(node.name)
+    node.children.forEach(visit)
+  }
+  visit(scanVolume(root))
+
+  expect(withGit.sort()).toEqual(['project', 'worktree'])
+})
+
+test('finds program libraries by the names of files', () => {
+  write('Editor/core.DLL', 1)
+  write('Editor/icons/a.png', 1)
+  write('notes/dll', 1)
+  write('notes/a.dll.txt', 1)
+  mkdirSync(join(root, 'folders', 'x.dll'), { recursive: true })
+
+  const withLibrary: string[] = []
+  const visit = (node: FolderNode): void => {
+    if (node.hasLibrary) withLibrary.push(node.name)
+    node.children.forEach(visit)
+  }
+  visit(scanVolume(root))
+
+  expect(withLibrary).toEqual(['Editor'])
 })
 
 test('takes modifiedMs from the newest file', () => {

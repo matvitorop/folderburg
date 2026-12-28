@@ -1,7 +1,9 @@
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { buildCity } from '../src/core/buildCity'
 import { styleFor } from '../src/core/site'
+import type { Place } from '../src/renderer/cityScene'
 import { channels } from '../src/shared/api'
 import { config } from '../src/shared/config'
 import type { CitySnapshot, CityStyle, ScanStatus } from '../src/shared/types'
@@ -46,8 +48,8 @@ function screenPointOf(page: Page, id: string): Promise<{ x: number; y: number }
   return page.evaluate((placeId) => window.cityScene?.screenPointOf(placeId) ?? null, id)
 }
 
-/** The pixels of two screenshots, compared or counted in the window: Node has no PNG decoder. */
-function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' | 'trees'): Promise<number> {
+/** The pixels of a screenshot, counted in the window: Node has no PNG decoder. */
+function shareOfPixels(page: Page, images: Buffer[], what: 'water' | 'trees' | 'roofs'): Promise<number> {
   return page.evaluate(
     async ({ encoded, what }) => {
       const pictures = await Promise.all(
@@ -59,14 +61,15 @@ function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' |
           return context.getImageData(0, 0, bitmap.width, bitmap.height).data
         })
       )
-      const [a, b] = pictures
+      const [a] = pictures
       let count = 0
       for (let i = 0; i < a!.length; i += 4) {
         // Only water is much more blue than red; the sky is pale.
         if (what === 'water') count += a![i + 2]! - a![i]! > 45 ? 1 : 0
         // Trees are the only dark green: grass and parks are light.
         else if (what === 'trees') count += a![i + 1]! < 120 && a![i + 1]! - Math.max(a![i]!, a![i + 2]!) > 15 ? 1 : 0
-        else count += [0, 1, 2].some((channel) => a![i + channel] !== b![i + channel]) ? 1 : 0
+        // Tiles are much more red than blue; walls, streets and sand are pale.
+        else count += a![i]! - a![i + 2]! > 80 ? 1 : 0
       }
       return count / (a!.length / 4)
     },
@@ -74,9 +77,87 @@ function shareOfPixels(page: Page, images: Buffer[], what: 'changed' | 'water' |
   )
 }
 
+/**
+ * Highlights the first building or the first district and removes the highlight again.
+ * Returns the share of the picture that the highlight changed, and how many pixels around it stayed changed.
+ *
+ * The pixels come from the canvas. A screenshot of the window between the frames is not exact: with the same
+ * commands to the graphics card, the next frame sometimes had a few pixels of the ground brighter or darker by 1 of 255.
+ */
+async function highlightAndRemove(page: Page, what: 'building' | 'district'): Promise<{ changed: number; left: number }> {
+  const { pictures, ...result } = await page.evaluate(async (type) => {
+    const { snapshot } = await window.cityApi.getState()
+    const building = snapshot?.city.buildings[0]
+    const district = snapshot?.city.districts[0]
+    const scene = window.cityScene
+    if (!building || !district || !scene) throw new Error('The city is not ready')
+    const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
+    const { width, height } = canvas
+    const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!
+
+    async function pictureWith(place: Place | null): Promise<ImageData> {
+      scene!.highlight(place)
+      // The scene has asked for this frame first. After the frame the canvas is empty.
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          context.drawImage(canvas, 0, 0)
+          resolve()
+        })
+      )
+      return context.getImageData(0, 0, width, height)
+    }
+    const isChanged = (a: ImageData, b: ImageData, i: number): boolean =>
+      [0, 1, 2].some((channel) => a.data[i + channel] !== b.data[i + channel])
+
+    const before = await pictureWith(null)
+    const highlighted = await pictureWith(type === 'building' ? { type, building } : { type, district })
+    const after = await pictureWith(null)
+
+    let changed = 0
+    const area = { left: width, top: height, right: 0, bottom: 0 }
+    for (let i = 0; i < before.data.length; i += 4) {
+      if (!isChanged(before, highlighted, i)) continue
+      changed += 1
+      const [x, y] = [(i / 4) % width, Math.floor(i / 4 / width)]
+      area.left = Math.min(area.left, x)
+      area.right = Math.max(area.right, x)
+      area.top = Math.min(area.top, y)
+      area.bottom = Math.max(area.bottom, y)
+    }
+
+    let left = 0
+    const around = 20
+    const difference = new ImageData(width, height)
+    for (let i = 0; i < before.data.length; i += 4) {
+      const [x, y] = [(i / 4) % width, Math.floor(i / 4 / width)]
+      const isNear =
+        x >= area.left - around && x <= area.right + around && y >= area.top - around && y <= area.bottom + around
+      const isLeft = isNear && isChanged(before, after, i)
+      if (isLeft) left += 1
+      // What stayed is red over a pale copy.
+      const pale = [0, 1, 2].map((channel) => 200 + before.data[i + channel]! / 5)
+      difference.data.set(isLeft ? [255, 0, 0, 255] : [...pale, 255], i)
+    }
+
+    const pictures: Record<string, string> = {}
+    for (const [name, image] of Object.entries(left > 0 ? { before, after, difference } : {})) {
+      context.putImageData(image, 0, 0)
+      const blob = await context.canvas.convertToBlob()
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      pictures[name] = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''))
+    }
+    return { changed: changed / (width * height), left, pictures }
+  }, what)
+  // Only after a failure: they show what stayed and where.
+  for (const [name, picture] of Object.entries(pictures)) {
+    writeFileSync(test.info().outputPath(`${name}.png`), Buffer.from(picture, 'base64'))
+  }
+  return result
+}
+
 const scanning: ScanStatus = {
   state: 'scanning',
-  progress: { volumeLabel: 'Система (C:)', folders: 12_000, files: 90_000 }
+  progress: { volumes: [{ label: 'Система (C:)', state: 'scanning' }], folders: 12_000, files: 90_000, share: 0.3 }
 }
 
 test('shows the city, and zooming in changes the picture', async () => {
@@ -98,7 +179,7 @@ for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
     const disks = [makeSystemDisk('C1', 4000, 0.1), makeDisk('D1', 'D', 2000, 0.1)]
     const { city } = buildCity(disks, config, { seed })
     expect(city.buildings.length).toBeGreaterThan(2000)
-    await send(channels.snapshot, { version: 3, scannedAtMs: 0, city })
+    await send(channels.snapshot, { version: 4, scannedAtMs: 0, city })
 
     const largest = city.buildings.reduce((a, b) => (b.info.size > a.info.size ? b : a))
     await expect.poll(() => screenPointOf(page, largest.id)).not.toBeNull()
@@ -122,20 +203,24 @@ for (const style of ['old', 'port', 'avenues'] satisfies CityStyle[]) {
     await page.mouse.move(760, 330, { steps: 3 })
     await page.mouse.up({ button: 'right' })
     await page.mouse.move(2, 2)
-    await page.screenshot({ path: `test-results/city-${style}-near.png` })
+    const near = await page.screenshot({ path: `test-results/city-${style}-near.png` })
+    expect(await shareOfPixels(page, [near], 'roofs')).toBeGreaterThan(0.005)
   })
 }
 
 test('explains what happened when there are no disks', async () => {
   const page = await open(join(sandbox.disk, 'missing'))
-  await expect(page.locator('#status')).toHaveText('Не вдалося знайти жодного диска')
+  await expect(page.locator('#loading')).toContainText('Не вдалося знайти жодного диска', { useInnerText: true })
+  await expect(page.locator('#status')).toHaveText('')
 })
 
 test('shows scan progress while there is no city yet', async () => {
   const page = await open(sandbox.emptyDisk)
-  await expect(page.locator('#status')).toHaveText('Не вдалося знайти жодного диска')
+  await expect(page.locator('#loading')).toContainText('Не вдалося знайти жодного диска', { useInnerText: true })
   await send(channels.status, scanning)
-  await expect(page.locator('#status')).toHaveText('Досліджую Система (C:): 12 000 папок')
+  await expect(page.locator('#loading')).toContainText('12 000 папок · 90 000 файлів')
+  await expect(page.locator('#loading')).not.toContainText('Не вдалося', { useInnerText: true })
+  await expect(page.locator('#status')).toHaveText('')
 })
 
 test('says that the visible city is being updated', async () => {
@@ -186,44 +271,25 @@ test('finds the building, the district, or nothing under the cursor', async () =
 
 test('highlights a place and removes the highlight', async () => {
   const page = await openCity()
-  const highlightFirst = (on: boolean): Promise<void> =>
-    page.evaluate(async (enabled) => {
-      const { snapshot } = await window.cityApi.getState()
-      const building = snapshot?.city.buildings[0]
-      if (!building) throw new Error('The city is not ready')
-      window.cityScene?.highlight(enabled ? { type: 'building', building } : null)
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    }, on)
-
-  const plain = await page.screenshot()
-  await highlightFirst(true)
-  expect((await page.screenshot()).equals(plain)).toBe(false)
-  await highlightFirst(false)
-  expect((await page.screenshot()).equals(plain)).toBe(true)
+  const { changed, left } = await highlightAndRemove(page, 'building')
+  expect(changed).toBeGreaterThan(0)
+  expect(left).toBe(0)
 })
 
 test('highlights a district with an outline on the ground and removes it', async () => {
   const page = await openCity()
-  const highlight = (on: boolean): Promise<void> =>
-    page.evaluate(async (enabled) => {
-      const { snapshot } = await window.cityApi.getState()
-      const district = snapshot?.city.districts[0]
-      if (!district) throw new Error('The city has no districts')
-      window.cityScene?.highlight(enabled ? { type: 'district', district } : null)
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-    }, on)
-  const plain = await page.screenshot()
-  await highlight(true)
-  const share = await shareOfPixels(
-    page,
-    [plain, await page.screenshot({ path: 'test-results/district.png' })],
-    'changed'
-  )
+  const { changed, left } = await highlightAndRemove(page, 'district')
   // An outline is thin: it does not fill the district.
-  expect(share).toBeGreaterThan(0.001)
-  expect(share).toBeLessThan(0.1)
-  await highlight(false)
-  expect((await page.screenshot()).equals(plain)).toBe(true)
+  expect(changed).toBeGreaterThan(0.001)
+  expect(changed).toBeLessThan(0.1)
+  expect(left).toBe(0)
+
+  await page.evaluate(async () => {
+    const { snapshot } = await window.cityApi.getState()
+    window.cityScene?.highlight({ type: 'district', district: snapshot!.city.districts[0]! })
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
+  await page.screenshot({ path: 'test-results/district.png' })
 })
 
 test('an updated city does not move the camera the user has moved', async () => {

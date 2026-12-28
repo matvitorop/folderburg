@@ -291,3 +291,34 @@ test('same seed, same land', () => {
     expect(landOf(7, style, [300, [500, 200]])).not.toEqual(landOf(8, style, [300, [500, 200]]))
   }
 })
+
+/** From the center of its bank (0) to the edge of the bank in the same direction (1). */
+function townHallDistance(seed: number): number {
+  const parts = makeCity(seed, [100 + ((seed * 37) % 900), [300, 100]])
+  const system = parts.find(({ bank }) => bank === 'system')!.plot
+  if (system.type !== 'district') throw new Error('A drive is a district')
+  const id = `${system.id}\\Windows`
+  const info = { ...system.info, name: 'Windows', path: 'C:\\Windows' }
+  system.children.push({ type: 'building', id, kind: 'folder', info, special: 'townHall', windows: 9, projects: 0 })
+
+  const land = createLand(parts, seed, STYLES[seed % STYLES.length]!, config)
+  // The only drive of a bank covers all of it.
+  const bank = land.districts.find((district) => district.id === system.id)!.outline
+  const center = centerOf(bank)
+  const hall = centerOf(land.blocks.find((block) => block.id === land.seats[id])!.outline)
+  // Halving finds how many times farther the edge is; every bank is much narrower than 1000 times that.
+  let [within, beyond] = [0, 1000]
+  for (let i = 0; i < 50; i += 1) {
+    const times = (within + beyond) / 2
+    const point = { x: center.x + (hall.x - center.x) * times, z: center.z + (hall.z - center.z) * times }
+    if (contains(bank, point)) within = times
+    else beyond = times
+  }
+  return 1 / beyond
+}
+
+test('the town hall stands in the middle of its bank', () => {
+  const distances = Array.from({ length: 60 }, (_, index) => townHallDistance(index + 1)).sort((a, b) => a - b)
+  expect(distances[30]).toBeLessThanOrEqual(0.5)
+  expect(distances[53]).toBeLessThanOrEqual(0.9)
+})

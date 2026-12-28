@@ -1,4 +1,5 @@
 import { createRandom } from '../../src/core/random'
+import { addKinds } from '../../src/core/fileKinds'
 import type { FolderNode, ScannedVolume } from '../../src/shared/types'
 
 export function emptyFolder(name: string, path: string): FolderNode {
@@ -9,6 +10,10 @@ export function emptyFolder(name: string, path: string): FolderNode {
     fileCount: 0,
     ownSize: 0,
     ownFileCount: 0,
+    kinds: {},
+    ownKinds: {},
+    hasGit: false,
+    hasLibrary: false,
     bigFiles: [],
     createdMs: 1000,
     modifiedMs: 2000,
@@ -36,6 +41,8 @@ export function recount(tree: FolderNode): void {
   for (const folder of foldersOf(tree).reverse()) {
     folder.size = folder.ownSize + folder.children.reduce((sum, child) => sum + child.size, 0)
     folder.fileCount = folder.ownFileCount + folder.children.reduce((sum, child) => sum + child.fileCount, 0)
+    folder.kinds = { ...folder.ownKinds }
+    for (const child of folder.children) addKinds(folder.kinds, child.kinds)
   }
 }
 
@@ -63,7 +70,7 @@ export function makeTree(count: number, root = 'C:\\', chainShare = 0.5): Folder
 export function makeDisk(id: string, letter: string, folders: number, chainShare?: number): ScannedVolume {
   const root = `${letter}:\\`
   return {
-    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed', isSystem: false },
+    volume: { id, root, label: `Диск ${letter}:`, kind: 'fixed', isSystem: false, usedBytes: 0 },
     tree: makeTree(folders, root, chainShare)
   }
 }
@@ -76,5 +83,5 @@ export function makeSystemDisk(id: string, folders: number, chainShare?: number)
     tree.children.push({ ...makeTree(Math.round(folders * share), `C:\\${name}`, chainShare), name })
   }
   recount(tree)
-  return { volume: { id, root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true }, tree }
+  return { volume: { id, root: 'C:\\', label: 'Система (C:)', kind: 'fixed', isSystem: true, usedBytes: 0 }, tree }
 }

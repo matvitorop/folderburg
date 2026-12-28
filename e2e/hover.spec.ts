@@ -102,16 +102,29 @@ test('names every type of place', async () => {
     ],
     info: infoOf(id)
   })
-  const building = (id: string, kind: BuildingKind, x: number, z: number, denied = false): Building => ({
+  const building = (
+    id: string,
+    kind: BuildingKind,
+    x: number,
+    z: number,
+    denied = false,
+    more: Partial<Building> = {}
+  ): Building => ({
     id,
     kind,
     lot: { x: x + 3, z: north + z + 3, width: 6, depth: 6, turn: 0 },
+    // Towards the camera, so that the picture shows the doors.
+    front: Math.PI / 2,
     height: 3,
-    info: infoOf(id, denied)
+    info: infoOf(id, denied),
+    special: null,
+    windows: 1,
+    projects: 0,
+    ...more
   })
   // The middle of every district is left empty, so that the cursor can reach it.
   const snapshot: CitySnapshot = {
-    version: 3,
+    version: 4,
     scannedAtMs: 0,
     city: {
       site: { seed: 1, style: 'old', river: [], riverHalfWidth: 15, center: { x: 50, z: north + 50 }, plazaRadius: 5 },
@@ -122,7 +135,11 @@ test('names every type of place', async () => {
         building('tower', 'tower', 75, 60),
         building('loose', 'loose', 60, 80),
         building('merged', 'merged', 75, 80),
-        building('denied', 'folder', 60, 20, true)
+        building('denied', 'folder', 60, 20, true),
+        building('photos', 'folder', 60, 40, false, { special: 'garden' }),
+        // A landmark has the info of the district around it.
+        building('area|landmark', 'landmark', 75, 40, false, { special: 'funPark', info: infoOf('area') }),
+        building('code', 'folder', 75, 20, false, { projects: 3 })
       ],
       blocks: []
     }
@@ -144,13 +161,23 @@ test('names every type of place', async () => {
     tower: 'Хмарочос · великий файл',
     loose: 'Гуртожиток · файли без папки',
     merged: 'Приватний сектор · багато малих папок',
-    denied: 'Зачинений будинок · немає доступу'
+    denied: 'Зачинений будинок · немає доступу',
+    photos: 'Сад · фото',
+    code: 'Будинок · папка'
   }
   for (const [id, type] of Object.entries(types)) {
     await hover(id)
     await expect(info.getByText(id, { exact: true })).toBeVisible()
     await expect(info.getByText(type, { exact: true })).toBeVisible()
+    // Only a house with projects inside tells about them.
+    await expect(info.getByText('Усередині проєктів', { exact: true })).toBeVisible({ visible: id === 'code' })
   }
+  await expect(info.locator('dt', { hasText: 'Усередині проєктів' }).locator('+ dd')).toHaveText('3')
+
+  await hover('area|landmark')
+  await expect(info.getByText('Парк розваг · ігри', { exact: true })).toBeVisible()
+  await expect(info.getByRole('heading')).toHaveText('area')
+  await expect(info.getByText('X:\\area', { exact: true })).toBeVisible()
   // Taken here because the path is made up; the other tests show a real temporary folder.
   await page.screenshot({ path: 'test-results/hover.png' })
 })

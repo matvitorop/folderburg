@@ -2,6 +2,8 @@ import type { CitySnapshot, ScanStatus } from '../shared/types'
 import { createCityScene } from './cityScene'
 import { createGlossary } from './glossary'
 import { createInfoPanel } from './infoPanel'
+import { createLoadingScreen } from './loadingScreen'
+import { createViewSettings } from './viewSettings'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')
 const statusLine = document.querySelector<HTMLElement>('#status')
@@ -20,7 +22,7 @@ let lookFrame = 0
 
 function lookUnderCursor(): void {
   lookFrame = 0
-  // The glossary may have opened from the keyboard over a cursor that stands still.
+  // A panel may have opened from the keyboard over a cursor that stands still.
   const overCity = cursor && document.elementFromPoint(cursor.x, cursor.y) === canvas
   const place = cursor && overCity ? scene.pick(cursor.x, cursor.y) : null
   scene.highlight(place)
@@ -53,6 +55,7 @@ canvas.addEventListener('pointercancel', forgetCursor)
 canvas.addEventListener('wheel', requestLook, { passive: true })
 
 createGlossary(requestLook)
+createViewSettings(({ shadows }) => scene.setShadows(shadows), requestLook)
 document.querySelector('#home-button')?.addEventListener('click', () => scene.goHome())
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Home') scene.goHome()
@@ -68,32 +71,26 @@ rebuildDialog.addEventListener('close', requestLook)
 rebuildDialog.addEventListener('keydown', (event) => event.stopPropagation())
 document.querySelector('#rebuild-confirm')?.addEventListener('click', () => void window.cityApi.rebuild())
 
+const loadingScreen = createLoadingScreen(() => void window.cityApi.rebuild())
+/** False until the main process says whether there is a saved city: then the loading screen must not appear. */
+let knowsState = false
 let hasCity = false
 /** The seed and the style of the city on the screen. */
 let shownDesign = ''
 let status: ScanStatus | null = null
 
+/** Without a city the loading screen says everything. */
 function statusText(): string {
-  switch (status?.state) {
-    case 'scanning': {
-      if (hasCity) return 'Оновлюю місто…'
-      if (!status.progress) return 'Досліджую диски…'
-      const { volumeLabel, folders } = status.progress
-      return `Досліджую ${volumeLabel}: ${folders.toLocaleString('uk-UA')} папок`
-    }
-    case 'done':
-      return hasCity ? '' : 'Не вдалося знайти жодного диска'
-    case 'failed':
-      return hasCity ? 'Не вдалося оновити. Показую попереднє місто' : 'Не вдалося знайти жодного диска'
-    default:
-      return ''
-  }
+  if (!hasCity) return ''
+  if (status?.state === 'scanning') return 'Оновлюю місто…'
+  return status?.state === 'failed' ? 'Не вдалося оновити. Показую попереднє місто' : ''
 }
 
 function showStatus(next: ScanStatus | null): void {
   status = next
   statusLine!.textContent = statusText()
   rebuildButton!.disabled = !hasCity || status?.state === 'scanning'
+  if (knowsState && !hasCity && status) loadingScreen.show(status)
 }
 
 function showCity({ city }: CitySnapshot): void {
@@ -106,8 +103,11 @@ function showCity({ city }: CitySnapshot): void {
   // Another place may now be under a cursor that stands still.
   if (cursor) requestLook()
   hasCity = true
-  document.body.dataset.city = 'ready'
   showStatus(status)
+  // The buttons that need a city appear together with it.
+  void loadingScreen.leave().then(() => {
+    document.body.dataset.city = 'ready'
+  })
 }
 
 // Subscribe before asking for the state, so that nothing is missed in between.
@@ -121,4 +121,5 @@ window.cityApi.onStatus(showStatus)
 const initial = await window.cityApi.getState()
 // Anything that has already arrived by itself is newer than the answer.
 if (initial.snapshot && !snapshotArrived) showCity(initial.snapshot)
+knowsState = true
 showStatus(status ?? initial.status)

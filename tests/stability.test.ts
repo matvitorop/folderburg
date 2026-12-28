@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { buildCity } from '../src/core/buildCity'
 import { createRandom } from '../src/core/random'
 import { config, type Config } from '../src/shared/config'
-import type { CityDesign, ScannedVolume } from '../src/shared/types'
+import type { CityDesign, KnownFolders, ScannedVolume, SpecialId } from '../src/shared/types'
 import { addFolder, foldersOf, makeDisk, makeSystemDisk, recount } from './helpers/fakeDisk'
 import { overlappingLots, wetLots } from './helpers/lotChecks'
 
@@ -175,4 +175,47 @@ test('fast enough', () => {
 
   expect(city.buildings.length).toBeGreaterThanOrEqual(3000)
   expect(elapsed).toBeLessThan(3000)
+})
+
+test('a design of 0.2.0 stays', () => {
+  // That version knew no special places: no folder had a name or a kind.
+  const none = Object.fromEntries(Object.keys(config.special.names).map((id) => [id, []]))
+  const old: Config = { ...config, special: { ...config.special, names: none as unknown as Config['special']['names'] } }
+  for (const seed of [1, 2, 3]) {
+    const scanned = threeDisks()
+    const [, data] = scanned as [ScannedVolume, ScannedVolume, ScannedVolume]
+    Object.assign(addFolder(data.tree, 'Telegram Desktop'), { ownSize: 1e8, ownFileCount: 5 })
+    Object.assign(addFolder(addFolder(data.tree, 'Dropbox'), 'inside'), { ownSize: 1e11, ownFileCount: 1 })
+    recount(data.tree)
+    const first = buildCity(scanned, old, { seed })
+    expect(first.city.buildings.every(({ special }) => special === null)).toBe(true)
+
+    // Now the same folders turn out to be downloads, projects and albums.
+    const districtPaths = first.city.districts.filter(({ level }) => level > 0).map(({ info }) => info.path)
+    const known: KnownFolders = { downloads: districtPaths[0], cloud: [] }
+    const divided = new Set(districtPaths)
+    let projects = 0
+    for (const { tree } of scanned) {
+      foldersOf(tree).forEach((folder, index) => {
+        if (index % 9 === 0) folder.hasGit = true
+        if (index % 9 === 1) folder.ownKinds = { photo: folder.ownFileCount }
+        if (folder.hasGit && divided.has(folder.path)) projects += 1
+      })
+      recount(tree)
+    }
+    expect(projects).toBeGreaterThan(0)
+    const { city, design } = buildCity(scanned, config, { design: reloaded(first.design) }, { known, nowMs: 0 })
+
+    expect(design.land).toEqual(first.design.land)
+    const added = Object.keys(design.lots).filter((id) => !first.design.lots[id])
+    expect(design.lots).toMatchObject(first.design.lots)
+    expect(added.length).toBeGreaterThan(0)
+    expect(added.filter((id) => !id.endsWith('|landmark'))).toEqual([])
+    expect(overlappingLots(design.lots)).toEqual([])
+    expect(wetLots(design.lots, city.site)).toEqual([])
+
+    const seen = new Set(city.buildings.map(({ special }) => special))
+    const expected: SpecialId[] = ['port', 'workshop', 'garden', 'post', 'airfield']
+    for (const special of expected) expect(seen, special).toContain(special)
+  }
 })

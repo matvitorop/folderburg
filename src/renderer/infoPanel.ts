@@ -49,6 +49,7 @@ function contentOf(place: Place): HTMLElement[] {
     ['Шлях', info.path],
     ['Розмір', formatBytes(info.size)],
     ['Файлів', info.fileCount.toLocaleString('uk-UA')],
+    ...projectRows(place),
     ['Створено', formatDate(info.createdMs, now)],
     ['Змінено', formatDate(info.modifiedMs, now)]
   ]
@@ -59,6 +60,12 @@ function contentOf(place: Place): HTMLElement[] {
   list.append(textElement('dt', 'Тип'), type)
   for (const [label, value] of rows) list.append(textElement('dt', label), textElement('dd', value))
   return [textElement('h2', info.name), list]
+}
+
+/** Only a house with the user's projects inside has this row. */
+function projectRows(place: Place): [string, string][] {
+  const projects = place.type === 'building' ? place.building.projects : 0
+  return projects > 0 ? [['Усередині проєктів', projects.toLocaleString('uk-UA')]] : []
 }
 
 /** Folder names may contain markup, so they are only ever set as text. */

@@ -5,6 +5,7 @@ import {
   centerOf,
   clip,
   contains,
+  distanceToOutline,
   inset,
   longestAxis,
   polygonsOverlap,
@@ -12,7 +13,7 @@ import {
   type Point,
   type Polygon
 } from './geometry'
-import { footprintFor } from './lots'
+import { footprintFor, specialLotOf } from './lots'
 import { createRandom, type Random } from './random'
 import { createSite, riverDistance, riverSide, shoreDistance } from './site'
 
@@ -63,6 +64,8 @@ export function createLand(
   const blocks: LandBlock[] = []
   const seats: Record<string, string> = {}
 
+  const middles = new Map(BANKS.map((bank) => [bank, centerOf(outlines[bank] ?? [])]))
+
   /** Cuts the land in two until every cell has its own piece. */
   function divide(land: Polygon, needed: Cell[], level: number, bank: Bank, parentId: string | null): void {
     // Buildings of these cells get no seat; they find a place later.
@@ -80,9 +83,11 @@ export function createLand(
       first += needed[count]!.demand
       count += 1
     }
-    const [a, b] = cut(land, first / total, level)
-    divide(a, needed.slice(0, count), level, bank, parentId)
-    divide(b, needed.slice(count), level, bank, parentId)
+    const groups = [needed.slice(0, count), needed.slice(count)] as const
+    const withTownHall = groups.findIndex((cells) => cells.some(hasTownHall))
+    const [a, b] = cut(land, first / total, level, withTownHall, middles.get(bank)!)
+    divide(a, groups[0], level, bank, parentId)
+    divide(b, groups[1], level, bank, parentId)
   }
 
   function settle(land: Polygon, cell: Cell, level: number, bank: Bank, parentId: string | null): void {
@@ -97,13 +102,27 @@ export function createLand(
     divide(inner.length > 0 ? inner : land, slightlyShuffled(cell.cells, random), level + 1, bank, cell.id)
   }
 
-  /** Two parts with a street between them; the first one gets the given share. */
-  function cut(land: Polygon, share: number, level: number): [Polygon, Polygon] {
-    const { normal, offset } =
-      (style === 'avenues' && level <= 2 ? avenueCut(land, center, share) : null) ??
-      cutAcross(land, regularDirection(land, level), share)
-    const half = streetAt(level) / 2
-    return [clip(land, normal, offset - half), clip(land, { x: -normal.x, z: -normal.z }, -offset - half)]
+  /**
+   * Two parts with a street between them; the first one gets the given share.
+   * The part with the town hall, if there is one, is on the side of the cut that is nearer to the middle of the bank.
+   */
+  function cut(land: Polygon, share: number, level: number, withTownHall: number, middle: Point): [Polygon, Polygon] {
+    const isAvenue = style === 'avenues' && level <= 2
+    // Both ways use the same direction, so a town hall does not change the other random choices.
+    let direction: number | null = null
+    const partsFor = (before: number): [Polygon, Polygon] => {
+      const { normal, offset } =
+        (isAvenue ? avenueCut(land, center, before) : null) ??
+        cutAcross(land, (direction ??= regularDirection(land, level)), before)
+      const half = streetAt(level) / 2
+      return [clip(land, normal, offset - half), clip(land, { x: -normal.x, z: -normal.z }, -offset - half)]
+    }
+    const usual = partsFor(share)
+    if (withTownHall < 0) return usual
+    const [second, first] = partsFor(1 - share)
+    const swapped: [Polygon, Polygon] = [first, second]
+    const distanceOf = (parts: [Polygon, Polygon]): number => distanceToOutline(parts[withTownHall]!, middle)
+    return distanceOf(swapped) < distanceOf(usual) ? swapped : usual
   }
 
   function regularDirection(land: Polygon, level: number): number {
@@ -137,10 +156,17 @@ function cellsFor(
   const { land } = config
   const buildings = plots
     .filter((plot) => plot.type === 'building')
+    .filter(({ special }) => special === null)
     .sort((a, b) => b.info.size - a.info.size || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const cells: Cell[] = []
   for (const plot of plots) {
-    if (plot.type === 'building') continue
+    if (plot.type === 'building') {
+      if (plot.special === null) continue
+      const { width, depth } = specialLotOf(plot.special, plot, config)
+      const demand = (Math.max(width, depth) + land.specialMargin) ** 2 * land.specialSpareLand
+      cells.push({ type: 'block', id: `${plot.id}|block`, demand, buildings: [plot] })
+      continue
+    }
     const inside = cellsFor(plot.id, plot.children, level + 1, streetAt, random, config)
     // An empty drive needs no land.
     if (inside.length === 0) continue
@@ -170,6 +196,12 @@ function cellsFor(
     }
   }
   return cells
+}
+
+function hasTownHall(cell: Cell): boolean {
+  if (cell.type === 'park') return false
+  if (cell.type === 'district') return cell.cells.some(hasTownHall)
+  return cell.buildings.some(({ special }) => special === 'townHall')
 }
 
 function buildingsIn(cell: Cell): number {

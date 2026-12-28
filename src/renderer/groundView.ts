@@ -48,10 +48,12 @@ export function createGroundView(city: City, maxTextureSize: number, anisotropy:
   // The first row of the picture is the north, like the first row of the terrain.
   texture.flipY = false
   const land = new Mesh(terrainGeometry(terrain), new MeshLambertMaterial({ map: texture }))
+  land.receiveShadow = true
 
   const side = 2 * config.ground.horizon
   const water = new Mesh(new PlaneGeometry(side, side), new MeshLambertMaterial({ color: groundColors.water }))
   water.rotation.x = -Math.PI / 2
+  water.receiveShadow = true
   const { minX, maxX, minZ, maxZ } = city.bounds
   water.position.set((minX + maxX) / 2, config.ground.waterLevel, (minZ + maxZ) / 2)
 
@@ -60,6 +62,8 @@ export function createGroundView(city: City, maxTextureSize: number, anisotropy:
   // Pulled towards the camera, so that the ground does not show through the line.
   const lineMaterial = new MeshBasicMaterial({
     color: HIGHLIGHT,
+    // A sign, not a part of the city: the light does not change it.
+    toneMapped: false,
     // Outlines go in either direction, so the strip may look down.
     side: DoubleSide,
     polygonOffset: true,

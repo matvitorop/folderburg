@@ -1,9 +1,12 @@
 import {
+  ACESFilmicToneMapping,
+  Box3,
   Color,
   DirectionalLight,
   Fog,
   HemisphereLight,
   MathUtils,
+  Matrix4,
   PerspectiveCamera,
   Raycaster,
   Scene,
@@ -14,13 +17,16 @@ import {
 } from 'three'
 import { MapControls } from 'three/addons/controls/MapControls.js'
 import { centerOf, contains, type Point } from '../core/geometry'
+import type { HeightAt } from '../core/ground'
 import { config } from '../shared/config'
 import type { TermId } from '../shared/terms'
-import type { Building, City, District } from '../shared/types'
-import { buildingColors, createBuildingView, type BuildingView } from './buildingView'
+import type { Building, City, District, SpecialId } from '../shared/types'
+import { createBuildingView, type BuildingView } from './buildingView'
 import { clampTarget, distanceLimits, heightAbove, type GroundArea } from './cameraLimits'
 import { createGroundView, groundColors, type GroundView } from './groundView'
+import { houseColors } from './houses'
 import { createSceneryView, type SceneryView } from './sceneryView'
+import { specialColors } from './specialModels'
 
 export type Place = { type: 'building'; building: Building } | { type: 'district'; district: District }
 
@@ -29,6 +35,7 @@ export interface CityScene {
   /** The building under the cursor, otherwise the deepest district. */
   pick(clientX: number, clientY: number): Place | null
   highlight(place: Place | null): void
+  setShadows(on: boolean): void
   /** Moves the camera back to the first view. */
   goHome(): void
   /** Where the middle of the roof is in the window; null if it is out of view. */
@@ -54,30 +61,43 @@ const SKY = '#cfe3ee'
 /** Every district is streets with lawns between them. */
 const LAND = [groundColors.street, groundColors.lawn]
 
-/** The colors in which the scene draws each kind of place; an ordinary building has one of several. */
+/** The colors in which the scene draws each kind of place; an ordinary building has some of these. */
 export const termColors: Record<TermId, readonly string[]> = {
   city: [groundColors.grass, groundColors.water],
   okruh: LAND,
   district: LAND,
   quarter: LAND,
-  building: buildingColors.ordinary,
-  skyscraper: [buildingColors.tower],
-  dormitory: buildingColors.ordinary,
-  suburb: buildingColors.ordinary,
-  locked: [buildingColors.denied]
+  building: houseColors.house,
+  skyscraper: houseColors.skyscraper,
+  dormitory: houseColors.house,
+  suburb: houseColors.house,
+  locked: houseColors.locked,
+  ...specialTermColors()
+}
+
+function specialTermColors(): Record<SpecialId, readonly string[]> {
+  const colors = Object.entries(specialColors).map(([id, color]) => [id, [color]])
+  return Object.fromEntries(colors) as Record<SpecialId, readonly string[]>
 }
 
 const FIELD_OF_VIEW = 45
+/** From the west, but off both axes, so the visible sides of a building differ in brightness. */
+const TO_SUN = new Vector3(-1, 1.6, 0.7).normalize()
 
 /** onHomeMove runs after every step of the move home: the city shifts under a cursor that stands still. */
 export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => void = () => {}): CityScene {
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   const scene = new Scene()
   scene.background = new Color(SKY)
-  const sun = new DirectionalLight('#fff4e0', 2.2)
-  // Off both axes, so the visible sides of a building differ in brightness.
-  sun.position.set(-1, 1.6, 0.7)
-  scene.add(sun, new HemisphereLight('#ffffff', '#8a8578', 1.6))
+  renderer.toneMapping = ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.12
+  const sun = new DirectionalLight('#ffe2b8', 3)
+  sun.position.copy(TO_SUN)
+  scene.add(sun, sun.target, new HemisphereLight('#eaf1f5', '#9a8a6c', 1.75))
+
+  // The city stands still, so its shadows are drawn only when it changes.
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
 
   const fog = new Fog(SKY)
   scene.fog = fog
@@ -263,6 +283,8 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       fog.near = config.fog.startInSides * visibleSide
       fog.far = config.fog.endInSides * visibleSide
 
+      aimSun(sun, city, groundView.heightAt, Math.min(config.shadows.mapSize, maxTextureSize))
+      renderer.shadowMap.needsUpdate = true
       if (userMovedCamera) controls.maxDistance = Math.max(controls.maxDistance, distanceLimits(side, config).max)
       else showWholeCity()
       render()
@@ -291,6 +313,18 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       if (outlined !== (district?.id ?? null)) {
         groundView?.outline(district?.outline ?? null)
         outlined = district?.id ?? null
+      }
+      requestRender()
+    },
+
+    setShadows(on) {
+      if (sun.castShadow === on) return
+      sun.castShadow = on
+      renderer.shadowMap.needsUpdate = on
+      if (!on) {
+        // A weak graphics card gets its memory back.
+        sun.shadow.dispose()
+        sun.shadow.map = null
       }
       requestRender()
     },
@@ -336,9 +370,41 @@ export function createCityScene(canvas: HTMLCanvasElement, onHomeMove: () => voi
       resizeObserver.disconnect()
       controls.dispose()
       dispose([groundView, buildingView, sceneryView])
+      sun.dispose()
       renderer.dispose()
     }
   }
+}
+
+/** Fits the shadow map to the city as tightly as possible: every pixel of it counts. */
+function aimSun(sun: DirectionalLight, city: City, heightAt: HeightAt, mapSize: number): void {
+  const { margin, normalBiasPixels } = config.shadows
+  const { minX, maxX, minZ, maxZ } = city.bounds
+  const bottom = -config.ground.waterDepth
+  const top = city.buildings.reduce((max, { lot, height }) => Math.max(max, heightAt(lot.x, lot.z) + height), 0) + margin
+  sun.target.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2)
+  sun.position.copy(sun.target.position).add(TO_SUN)
+
+  // The city as the sun sees it: x to the right, y up, z towards the sun.
+  const view = new Matrix4().lookAt(sun.position, sun.target.position, sun.shadow.camera.up).setPosition(sun.position).invert()
+  const seen = new Box3()
+  for (const x of [minX - margin, maxX + margin]) {
+    for (const y of [bottom, top]) {
+      for (const z of [minZ - margin, maxZ + margin]) seen.expandByPoint(new Vector3(x, y, z).applyMatrix4(view))
+    }
+  }
+  const { camera } = sun.shadow
+  camera.left = seen.min.x
+  camera.right = seen.max.x
+  camera.bottom = seen.min.y
+  camera.top = seen.max.y
+  // Distances are measured away from the sun; a part of the city may be behind this camera.
+  camera.near = -seen.max.z
+  camera.far = -seen.min.z
+  camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(mapSize, mapSize)
+  const pixel = Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y) / mapSize
+  sun.shadow.normalBias = normalBiasPixels * pixel
 }
 
 /** The camera flies around the target, not through it, and turns the short way. */

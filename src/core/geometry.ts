@@ -66,6 +66,19 @@ export function contains(polygon: Polygon, point: Point): boolean {
   return inside
 }
 
+/** From a point to the nearest side; 0 inside, Infinity when there is no polygon. */
+export function distanceToOutline(polygon: Polygon, point: Point): number {
+  if (contains(polygon, point)) return 0
+  let nearest = Infinity
+  for (const [a, b] of edgesOf(polygon)) {
+    const [dx, dz] = [b.x - a.x, b.z - a.z]
+    const along = ((point.x - a.x) * dx + (point.z - a.z) * dz) / (dx * dx + dz * dz || 1)
+    const share = Math.min(1, Math.max(0, along))
+    nearest = Math.min(nearest, Math.hypot(point.x - a.x - dx * share, point.z - a.z - dz * share))
+  }
+  return nearest
+}
+
 /** Keeps the part of a convex polygon where normal·p ≤ offset; [] when it has no area. */
 export function clip(polygon: Polygon, normal: Point, offset: number): Polygon {
   const kept: Point[] = []

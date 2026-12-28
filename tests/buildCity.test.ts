@@ -3,8 +3,8 @@ import { buildCity } from '../src/core/buildCity'
 import { contains, cornersOf, polygonsOverlap } from '../src/core/geometry'
 import { riverSide } from '../src/core/site'
 import { config } from '../src/shared/config'
-import type { City, CityDesign, ScannedVolume } from '../src/shared/types'
-import { makeDisk, makeSystemDisk } from './helpers/fakeDisk'
+import type { City, CityDesign, FolderNode, ScannedVolume, SpecialId } from '../src/shared/types'
+import { addFolder, emptyFolder, foldersOf, makeDisk, makeSystemDisk, recount } from './helpers/fakeDisk'
 import { overlappingLots } from './helpers/lotChecks'
 
 const twoDisks = (): ScannedVolume[] => [makeDisk('AAAA1111', 'C', 1500), makeDisk('BBBB2222', 'D', 1500)]
@@ -141,3 +141,138 @@ test('gives the same city every time', () => {
   expect(JSON.stringify(build(twoDisks()))).toBe(JSON.stringify(build(twoDisks())))
   // About 2 s alone, but over 5 s next to the e2e tests.
 }, 30_000)
+
+const MIB = 1024 ** 2
+const YEAR = 365 * 86_400_000
+const NOW = Date.UTC(2026, 11, 28)
+const computer = { known: { cloud: [] }, nowMs: NOW }
+
+interface MadeFolder {
+  path: string
+  files?: number
+  size?: number
+  modifiedMs?: number
+  hasGit?: boolean
+  hasLibrary?: boolean
+}
+
+/** A drive with the given folders; those in between are added. */
+function driveWith(folders: MadeFolder[], isSystem = false): ScannedVolume {
+  const tree = emptyFolder('C:\\', 'C:\\')
+  for (const { path, files = 20, size = 1000, modifiedMs = NOW, hasGit = false, hasLibrary = false } of folders) {
+    let folder: FolderNode = tree
+    for (const name of path.split('\\')) {
+      folder = folder.children.find((child) => child.name === name) ?? addFolder(folder, name)
+    }
+    Object.assign(folder, { ownFileCount: files, ownSize: size, modifiedMs, hasGit, hasLibrary })
+  }
+  recount(tree)
+  return { volume: { id: 'AAAA1111', root: 'C:\\', label: 'C:', kind: 'fixed', isSystem, usedBytes: 0 }, tree }
+}
+
+const pathsOf = ({ buildings }: City, special: SpecialId): string[] =>
+  buildings.filter((building) => building.special === special).map(({ info }) => info.path)
+
+test('one per city', () => {
+  const scanned = driveWith([
+    { path: 'Tools\\ESET', size: 100 * MIB },
+    { path: 'Tools\\Norton', size: 5000 * MIB },
+    { path: 'Tools\\other', size: 90_000 * MIB },
+    { path: 'Mozilla', size: 100 * MIB },
+    { path: 'Vivaldi', size: 100 * MIB }
+  ])
+  const second = driveWith([{ path: 'AVG', size: 200 * MIB }, { path: 'x' }])
+  second.volume.id = 'BBBB2222'
+  const { city } = buildCity([scanned, second], config, { seed: 1 }, computer)
+
+  expect(pathsOf(city, 'fortress')).toEqual(['C:\\Tools\\Norton'])
+  // The smaller ones are still there, as ordinary buildings.
+  expect(city.buildings.find(({ info }) => info.name === 'ESET')?.special).toBeNull()
+  // Other places may repeat.
+  expect(pathsOf(city, 'station')).toHaveLength(2)
+})
+
+test('the museum is the oldest folder', () => {
+  const museumOf = (folders: MadeFolder[], nowMs = NOW, isSystem = false): string[] =>
+    pathsOf(buildCity([driveWith(folders, isSystem)], config, { seed: 1 }, { ...computer, nowMs }).city, 'museum')
+  const old: MadeFolder = { path: 'old', modifiedMs: NOW - 15 * YEAR }
+  const newer: MadeFolder = { path: 'newer', modifiedMs: NOW - 5 * YEAR }
+
+  expect(museumOf([newer, old, { path: 'today' }])).toEqual(['C:\\old'])
+  // Wrong dates, few files, and folders that are special already.
+  const ignored: MadeFolder[] = [
+    { path: 'from1601', modifiedMs: Date.UTC(1601, 0, 1) },
+    { path: 'few', modifiedMs: NOW - 20 * YEAR, files: 9 },
+    { path: 'shop', modifiedMs: NOW - 20 * YEAR, hasGit: true }
+  ]
+  expect(museumOf([newer, old, ...ignored])).toEqual(['C:\\old'])
+  expect(museumOf([...ignored, { path: 'future', modifiedMs: NOW + YEAR }])).toEqual([])
+  // The system bank has no museum.
+  expect(museumOf([{ path: 'Program Files\\Editor', modifiedMs: NOW - 20 * YEAR }, newer], NOW, true)).toEqual(['C:\\newer'])
+})
+
+test('the museum is a personal folder', () => {
+  const museumOf = (folders: MadeFolder[]): string[] =>
+    pathsOf(buildCity([driveWith(folders, true)], config, { seed: 1 }, computer).city, 'museum')
+  const long = { modifiedMs: NOW - 20 * YEAR }
+  const personal: MadeFolder = { path: 'Users\\me\\Letters', modifiedMs: NOW - 5 * YEAR }
+  const foreign: Record<string, MadeFolder[]> = {
+    'data of a program': [{ path: 'Users\\me\\AppData\\Local\\Editor\\themes', ...long }],
+    'a hidden folder': [{ path: 'Users\\me\\.editor\\themes', ...long }],
+    'Program Files elsewhere': [{ path: 'Old\\Program Files\\Editor', ...long }],
+    'a package': [{ path: 'Old\\node_modules', ...long }],
+    'a part of a game': [{ path: 'Steam\\userdata\\maps', ...long }],
+    'a program': [{ path: 'Editor', hasLibrary: true, ...long }],
+    'a part of a program': [{ path: 'Editor', hasLibrary: true }, { path: 'Editor\\themes', ...long }],
+    'a part of a project': [{ path: 'shop', hasGit: true }, { path: 'shop\\themes', ...long }],
+    'a small cache': [{ path: 'Work\\cache', ...long }]
+  }
+  for (const [name, folders] of Object.entries(foreign)) {
+    expect(museumOf([...folders, personal]), name).toEqual(['C:\\Users\\me\\Letters'])
+    expect(museumOf(folders), name).toEqual([])
+  }
+})
+
+test('buildings know their files and projects', () => {
+  const scanned = driveWith([{ path: 'code\\shop', hasGit: true, files: 3 }, { path: 'notes', files: 8 }])
+  const { city } = buildCity([scanned], { ...config, maxBuildings: 0, minBuildingsPerVolume: 0 }, { seed: 1 }, computer)
+
+  expect(city.buildings.find(({ info }) => info.name === 'code')).toMatchObject({ projects: 1, windows: 3 })
+  expect(city.buildings.find(({ info }) => info.name === 'notes')).toMatchObject({ projects: 0, windows: 8 })
+})
+
+test('fronts look at the street', () => {
+  const styles = new Set<string>()
+  let total = 0
+  let atStreet = 0
+  for (const seed of [1, 2, 7]) {
+    const { tree, volume } = makeDisk('AAAA1111', 'C', 1500, 0.2)
+    // Special places are larger, so there must be some.
+    foldersOf(tree).forEach((folder, index) => {
+      folder.hasGit = index % 50 === 0
+    })
+    const { city, design } = buildCity([{ volume, tree }], config, { seed }, computer)
+    styles.add(city.site.style)
+    const outlines = new Map(design.land.blocks.map(({ id, outline }) => [id, outline]))
+    for (const { id, lot, front, special } of city.buildings) {
+      // One of the four sides of the lot; the model of a special place needs a long one.
+      expect(Math.sin(2 * (front - lot.turn))).toBeCloseTo(0)
+      if (special) expect(Math.abs(Math.sin(front - lot.turn))).toBeCloseTo(1)
+      const outline = outlines.get(design.lots[id]!.blockId ?? '')
+      if (!outline) continue
+      let nearest = { distance: Infinity, x: 0, z: 0 }
+      outline.forEach((a, index) => {
+        const b = outline[(index + 1) % outline.length]!
+        const [dx, dz] = [b.x - a.x, b.z - a.z]
+        const share = Math.min(1, Math.max(0, ((lot.x - a.x) * dx + (lot.z - a.z) * dz) / (dx * dx + dz * dz || 1)))
+        const [x, z] = [a.x + dx * share - lot.x, a.z + dz * share - lot.z]
+        if (Math.hypot(x, z) < nearest.distance) nearest = { distance: Math.hypot(x, z), x, z }
+      })
+      total += 1
+      const ahead = (nearest.x * Math.cos(front) + nearest.z * Math.sin(front)) / nearest.distance
+      if (ahead > Math.SQRT1_2) atStreet += 1
+    }
+  }
+  expect(styles.size).toBe(3)
+  expect(atStreet / total).toBeGreaterThanOrEqual(0.95)
+})

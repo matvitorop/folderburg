@@ -1,5 +1,5 @@
 import type { Config } from '../shared/config'
-import type { Bank, Land, LandBlock, Lot, Plot, Site } from '../shared/types'
+import type { Bank, Land, LandBlock, Lot, Plot, Site, SpecialId } from '../shared/types'
 import {
   areaOf,
   boxOf,
@@ -17,11 +17,14 @@ import {
 import { hashOf } from './random'
 import { riverDistance, riverSide, shoreDistance } from './site'
 
+type BuildingPlot = Extract<Plot, { type: 'building' }>
+
 /** A building that needs a lot. */
 interface Resident {
   id: string
   bank: Bank
   districtId: string | null
+  isSpecial: boolean
   size: number
   /** Along the street. */
   width: number
@@ -58,6 +61,8 @@ interface Obstacle {
 }
 
 const MIB = 1024 ** 2
+/** Points checked along the sides of a lot are at most this far apart. */
+const MAX_UNCHECKED = 9
 /** Successive turns of a spiral; this angle spreads the points evenly. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
@@ -70,8 +75,61 @@ export function footprintFor(bytes: number, config: Config): number {
   return Math.min(config.maxFootprint, config.minFootprint + 0.7 * Math.log2(1 + bytes / MIB))
 }
 
+/** The sides of the lot that a special place needs; `bytes` is the size of its folder. */
+export function footprintOf(special: SpecialId, bytes: number, config: Config): { width: number; depth: number } {
+  const full = config.specials[special]
+  const step = config.specialSizes.find(({ under }) => bytes < under)
+  if (!step || config.alwaysFullSize.includes(special)) return full
+  return { width: full.width * step.scale, depth: full.depth * step.scale }
+}
+
+/** The same for a building of the city: a landmark stands for a whole district, so it is never smaller. */
+export function specialLotOf(special: SpecialId, { kind, info }: BuildingPlot, config: Config): { width: number; depth: number } {
+  return footprintOf(special, kind === 'landmark' ? Infinity : info.size, config)
+}
+
 /**
- * Finds a lot for every building without one, the largest first.
+ * The direction in which the front of a building looks: across the nearest street,
+ * or towards the middle of the city when the building stands on open land.
+ * The front of a special place is always a long side of its lot, because its model has a fixed width.
+ */
+export function frontOf(lot: TurnedRect, isSpecial: boolean, outline: Polygon | null, center: Point): number {
+  let front = lot.turn
+  let nearest = Infinity
+  // Quarters of a turn from the direction of the width.
+  for (const quarter of isSpecial ? [1, -1] : [1, -1, 0, 2]) {
+    const turn = lot.turn + (quarter * Math.PI) / 2
+    const direction = { x: Math.cos(turn), z: Math.sin(turn) }
+    const distance = outline
+      ? distanceToEdge(outline, lot, direction)
+      : (lot.x - center.x) * direction.x + (lot.z - center.z) * direction.z
+    if (distance >= nearest) continue
+    nearest = distance
+    front = turn
+  }
+  return front
+}
+
+/** From a point inside the outline straight to its edge. */
+function distanceToEdge(outline: Polygon, from: Point, direction: Point): number {
+  let nearest = Infinity
+  outline.forEach((a, index) => {
+    const b = outline[(index + 1) % outline.length]!
+    // How far each end is to the side of the ray; the ray crosses only when they are on both sides.
+    const besideA = (a.x - from.x) * direction.z - (a.z - from.z) * direction.x
+    const besideB = (b.x - from.x) * direction.z - (b.z - from.z) * direction.x
+    if (besideA > 0 === besideB > 0) return
+    const share = besideA / (besideA - besideB)
+    const x = a.x + (b.x - a.x) * share - from.x
+    const z = a.z + (b.z - a.z) * share - from.z
+    const distance = x * direction.x + z * direction.z
+    if (distance >= 0) nearest = Math.min(nearest, distance)
+  })
+  return nearest
+}
+
+/**
+ * Finds a lot for every building without one: first the special places, then the others, the largest first.
  * `known` lots stay exactly as they are, also those of buildings that are not in `parts`.
  */
 export function assignLots(
@@ -109,12 +167,19 @@ export function assignLots(
     return true
   }
 
-  // Everybody tries their own block first, so that nobody takes the place of a neighbor.
-  const homeless = residents.filter((resident) => {
-    const seat = blocksById.get(land.seats[resident.id] ?? '')
-    return !seat || !settle(resident, seat)
-  })
-  for (const resident of homeless) {
+  for (const isSpecial of [true, false]) {
+    // Everybody tries their own block first, so that nobody takes the place of a neighbor.
+    residents
+      .filter((resident) => resident.isSpecial === isSpecial)
+      .filter((resident) => {
+        const seat = blocksById.get(land.seats[resident.id] ?? '')
+        return !seat || !settle(resident, seat)
+      })
+      .forEach(settleElsewhere)
+  }
+  return lots
+
+  function settleElsewhere(resident: Resident): void {
     const own = blocksOfDistrict.get(resident.districtId) ?? []
     const suburbs = (blocksOfDistrict.get(null) ?? [])
       .filter((block) => block.land.bank === resident.bank)
@@ -126,12 +191,11 @@ export function assignLots(
       ...own.filter((block) => block.land.kind === 'park'),
       ...suburbs
     ]
-    if (choices.some((block) => settle(resident, block))) continue
+    if (choices.some((block) => settle(resident, block))) return
     const rect = findOpenLand(resident)
     lots[resident.id] = { ...rect, blockId: null }
     taken.add(rect)
   }
-  return lots
 }
 
 /** Buildings without a lot, the largest first. */
@@ -157,7 +221,9 @@ function newResidents(
     // The shape depends only on the id, so it is the same in every city.
     const ratio = 1 + ((hashOf(plot.id) % 100) / 100) * (config.lots.maxRatio - 1)
     const width = side * Math.sqrt(ratio)
-    residents.push({ id: plot.id, bank, districtId, size, width, depth: width / ratio, home })
+    const lot = plot.special ? specialLotOf(plot.special, plot, config) : { width, depth: width / ratio }
+    const isSpecial = plot.special !== null
+    residents.push({ id: plot.id, bank, districtId, isSpecial, size, width: lot.width, depth: lot.depth, home })
   }
   for (const { bank, plot } of parts) visit(plot, bank, null, land.site.center)
   // Plain string comparison: localeCompare depends on the system language.
@@ -289,7 +355,11 @@ function sideOfBank({ site, blocks }: Land, bank: Bank): number {
 function createTaken(config: Config): { add(rect: TurnedRect): void; isFree(rect: TurnedRect): boolean } {
   const { gap, maxRatio } = config.lots
   // The longest diagonal and the gap: lots farther than one cell away never touch.
-  const cell = config.maxFootprint * Math.sqrt(maxRatio + 1 / maxRatio) + gap
+  const cell =
+    Math.max(
+      config.maxFootprint * Math.sqrt(maxRatio + 1 / maxRatio),
+      ...Object.values(config.specials).map(({ width, depth }) => Math.hypot(width, depth))
+    ) + gap
   const grid = new Map<string, TurnedRect[]>()
   return {
     add(rect) {
@@ -311,13 +381,21 @@ function createTaken(config: Config): { add(rect: TurnedRect): void; isFree(rect
   }
 }
 
-/** Outlines bend, so the middles of the sides are checked together with the corners. */
-function isInside(rect: TurnedRect, outline: Polygon): boolean {
+/** Outlines and rivers bend, so points along the sides are checked together with the corners. */
+function pointsAround(rect: TurnedRect): Point[] {
   const corners = cornersOf(rect)
-  return corners.every((a, index) => {
+  return corners.flatMap((a, index) => {
     const b = corners[(index + 1) % corners.length]!
-    return contains(outline, a) && contains(outline, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 })
+    const parts = Math.max(2, Math.ceil(distanceBetween(a, b) / MAX_UNCHECKED))
+    return Array.from({ length: parts }, (_, i) => ({
+      x: a.x + ((b.x - a.x) * i) / parts,
+      z: a.z + ((b.z - a.z) * i) / parts
+    }))
   })
+}
+
+function isInside(rect: TurnedRect, outline: Polygon): boolean {
+  return pointsAround(rect).every((point) => contains(outline, point))
 }
 
 /** True when any part of the lot is on the plaza, not only a corner. */
@@ -330,8 +408,8 @@ function coversPlaza({ x, z, width, depth, turn }: TurnedRect, { center, plazaRa
 
 function isDry(rect: TurnedRect, site: Site, config: Config): boolean {
   const { riverMargin, shoreMargin } = config.lots
-  return cornersOf(rect).every(
-    (corner) => riverDistance(site, corner) >= riverMargin && shoreDistance(site, corner) >= shoreMargin
+  return pointsAround(rect).every(
+    (point) => riverDistance(site, point) >= riverMargin && shoreDistance(site, point) >= shoreMargin
   )
 }
 

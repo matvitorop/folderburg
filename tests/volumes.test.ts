@@ -1,5 +1,7 @@
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, expect, test, vi } from 'vitest'
-import { listVolumes, parseVolumes } from '../src/main/volumes'
+import { listVolumes, parseVolumes, usedBytesOf } from '../src/main/volumes'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -32,12 +34,27 @@ test('returns an empty list for an empty response', () => {
 
 test('falls back to the system disk when the query fails', async () => {
   vi.stubEnv('SystemDrive', 'S:')
-  const volumes = await listVolumes(() => Promise.reject(new Error('no powershell')))
-  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true }])
+  const volumes = await listVolumes(() => Promise.reject(new Error('no powershell')), async () => 7)
+  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true, usedBytes: 7 }])
 })
 
 test('falls back to the system disk when the list is empty', async () => {
   vi.stubEnv('SystemDrive', 'S:')
-  const volumes = await listVolumes(() => Promise.resolve(''))
-  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true }])
+  const volumes = await listVolumes(() => Promise.resolve(''), async () => 7)
+  expect(volumes).toEqual([{ id: 'S:', root: 'S:\\', label: 'Диск S:', kind: 'fixed', isSystem: true, usedBytes: 7 }])
+})
+
+test('every disk has its used bytes', async () => {
+  const json = JSON.stringify([
+    { DeviceID: 'C:', DriveType: 3, VolumeName: '', VolumeSerialNumber: 'A' },
+    { DeviceID: 'D:', DriveType: 3, VolumeName: '', VolumeSerialNumber: 'B' }
+  ])
+  const sizes: Record<string, number> = { 'C:\\': 100, 'D:\\': 200 }
+  const volumes = await listVolumes(() => Promise.resolve(json), async (root) => sizes[root] ?? 0)
+  expect(volumes.map(({ usedBytes }) => usedBytes)).toEqual([100, 200])
+})
+
+test('used bytes come from the file system, or are 0 when it does not answer', async () => {
+  expect(await usedBytesOf(tmpdir())).toBeGreaterThan(0)
+  expect(await usedBytesOf(join(tmpdir(), 'disk-city-no-such-folder'))).toBe(0)
 })

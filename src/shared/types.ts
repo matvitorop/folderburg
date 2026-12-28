@@ -7,6 +7,12 @@ export interface BigFile {
   modifiedMs: number
 }
 
+/** What a file is, judged by its extension. */
+export type FileKind = 'photo' | 'video' | 'music' | 'document' | 'archive'
+
+/** Number of files of each kind; a kind without files is missing. */
+export type KindCounts = Partial<Record<FileKind, number>>
+
 export interface FolderNode {
   name: string
   path: string
@@ -19,6 +25,14 @@ export interface FolderNode {
   ownFileCount: number
   /** Files directly in the folder, larger than config.towerBytes. */
   bigFiles: BigFile[]
+  /** Recursive. */
+  kinds: KindCounts
+  /** Files directly in the folder, including bigFiles. */
+  ownKinds: KindCounts
+  /** An entry named .git is directly inside. */
+  hasGit: boolean
+  /** A .dll file is directly inside: the folder belongs to a program. */
+  hasLibrary: boolean
   createdMs: number
   /** The newest file inside; if there are no files, the folder's own date. */
   modifiedMs: number
@@ -34,7 +48,40 @@ export interface Volume {
   kind: 'fixed' | 'removable'
   /** Windows runs from this drive. */
   isSystem: boolean
+  /** 0 when it is unknown. */
+  usedBytes: number
 }
+
+/** Folders whose place is known to the system: they can be moved or have a localized name. */
+export interface KnownFolders {
+  desktop?: string
+  downloads?: string
+  temp?: string
+  /** The folder of the user who runs the app. */
+  home?: string
+  cloud: string[]
+}
+
+/** What a folder looks like in the city when it is not an ordinary one. */
+export type SpecialId =
+  | 'townHall'
+  | 'funPark'
+  | 'garden'
+  | 'cinema'
+  | 'concertHall'
+  | 'library'
+  | 'workshop'
+  | 'panelHouse'
+  | 'port'
+  | 'market'
+  | 'post'
+  | 'station'
+  | 'warehouse'
+  | 'recycling'
+  | 'airfield'
+  | 'museum'
+  | 'fortress'
+  | 'factory'
 
 /** What the info window shows about any place in the city. */
 export interface PlaceInfo {
@@ -47,13 +94,33 @@ export interface PlaceInfo {
   denied: boolean
 }
 
-/** loose: files directly in a split folder; tower: one big file; merged: surplus small subfolders. */
-export type BuildingKind = 'folder' | 'loose' | 'tower' | 'merged'
+/**
+ * loose: files directly in a split folder; tower: one big file; merged: surplus small subfolders;
+ * landmark: shows which special place the district around it is, and has the info of that district.
+ */
+export type BuildingKind = 'folder' | 'loose' | 'tower' | 'merged' | 'landmark'
+
+/** What a building shows besides its size. */
+export interface BuildingLook {
+  /** null for an ordinary building. */
+  special: SpecialId | null
+  /** The number of its files. */
+  windows: number
+  /** The user's projects inside; 0 when the building is a project itself. */
+  projects: number
+}
 
 /** A piece of the city without coordinates. */
 export type Plot =
   | { type: 'district'; id: string; info: PlaceInfo; children: Plot[] }
-  | { type: 'building'; id: string; kind: BuildingKind; info: PlaceInfo }
+  | ({
+      type: 'building'
+      id: string
+      kind: BuildingKind
+      info: PlaceInfo
+      /** A folder of the user, not of a program, a game or a project. Only such a folder can be the museum. */
+      isPersonal?: boolean
+    } & BuildingLook)
 
 export interface ScannedVolume {
   volume: Volume
@@ -134,10 +201,12 @@ export interface District {
   info: PlaceInfo
 }
 
-export interface Building {
+export interface Building extends BuildingLook {
   id: string
   kind: BuildingKind
   lot: TurnedRect
+  /** The direction in which its front looks, measured like `turn` of the lot: across one of its four sides. */
+  front: number
   height: number
   info: PlaceInfo
 }
@@ -155,19 +224,23 @@ export interface City {
 
 /** What is saved between launches. */
 export interface CitySnapshot {
-  /** 1 and 2 were cities of rectangles. */
-  version: 3
+  /** 1 and 2 were cities of rectangles, 3 had no special places. */
+  version: 4
   scannedAtMs: number
   city: City
 }
 
 export interface ScanProgress {
-  volumeLabel: string
+  volumes: { label: string; state: 'waiting' | 'scanning' | 'done' }[]
+  /** Over all drives. */
   folders: number
   files: number
+  /** How much is done: from 0 to 0.99, never goes down. */
+  share: number
 }
 
 export type ScanStatus =
   | { state: 'scanning'; progress: ScanProgress | null }
   | { state: 'done' }
-  | { state: 'failed' }
+  /** noDrives: nothing was found; crashed: there are drives, but the scan of them stopped. */
+  | { state: 'failed'; reason: 'noDrives' | 'crashed' }

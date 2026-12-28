@@ -7,36 +7,105 @@
   </head>
   <body>
     <canvas id="scene"></canvas>
+    <!-- Under everything else, so that the glossary can be read while waiting. -->
+    <main id="loading" aria-label="Перший запуск" hidden>
+      <div id="loading-content">
+        <div id="loading-progress">
+          <h1>Будуємо твоє місто</h1>
+          <div id="loading-picture" aria-hidden="true">
+            <svg id="loading-crane" viewBox="0 0 60 150">
+              <path d="M27 150V18h6v132M27 140l6-12-6-12 6-12-6-12 6-12-6-12 6-12-6-12 6-12-6-12M4 18h52M30 6L8 18M30 6l24 12M30 18V6" />
+              <path d="M50 18v26m-3 0h6v5h-6z" />
+              <path class="weight" d="M4 18h10v9H4z" />
+            </svg>
+          </div>
+          <div id="loading-share">
+            <div
+              id="loading-bar"
+              role="progressbar"
+              aria-label="Скільки вже досліджено"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div></div>
+            </div>
+            <span id="loading-percent" aria-hidden="true"></span>
+          </div>
+          <ul id="loading-drives" aria-label="Диски"></ul>
+          <p id="loading-counter"></p>
+          <p>Перший раз це може тривати кілька хвилин. Далі місто з'являтиметься одразу.</p>
+        </div>
+        <div id="loading-failure" role="alert" hidden>
+          <!-- The text comes from loadingScreen.ts. -->
+          <p></p>
+          <button id="loading-retry" type="button">Спробувати ще раз</button>
+        </div>
+        <p class="privacy">Читаю лише назви, розміри й дати. Вміст файлів не відкриваю.</p>
+      </div>
+      <!-- The counter changes too often for screen readers, so they get their own copy. -->
+      <div id="loading-announcement" class="for-readers" role="status"></div>
+    </main>
     <div id="status" role="status"></div>
     <div id="tools">
-      <button id="home-button" type="button">
+      <button id="home-button" class="needs-city" type="button" title="До центру">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <circle cx="8" cy="8" r="6.5" />
           <path d="M10.8 5.2L9.2 9.2L5.2 10.8L6.8 6.8z" />
         </svg>
-        До центру
+        <span>До центру</span>
       </button>
-      <button id="rebuild-button" type="button" aria-haspopup="dialog" disabled>
+      <button
+        id="rebuild-button"
+        class="needs-city"
+        type="button"
+        title="Перебудувати місто"
+        aria-haspopup="dialog"
+        disabled
+      >
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.7M13.5 2v3.7H9.8" />
         </svg>
-        Перебудувати місто
+        <span>Перебудувати місто</span>
       </button>
-      <button id="glossary-button" type="button" aria-expanded="false" aria-controls="glossary">
+      <button
+        id="view-button"
+        class="needs-city"
+        type="button"
+        title="Вигляд"
+        aria-expanded="false"
+        aria-controls="view"
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="3" />
+          <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9L13 13M13 3l-1.1 1.1M4.1 11.9L3 13" />
+        </svg>
+        <span>Вигляд</span>
+      </button>
+      <button id="glossary-button" title="Глосарій" type="button" aria-expanded="false" aria-controls="glossary">
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 1.5h7l3 3v10H3zM10 1.5v3h3M5.5 7.5h5M5.5 10.5h5" />
         </svg>
-        Глосарій
+        <span>Глосарій</span>
       </button>
     </div>
-    <section id="glossary" aria-labelledby="glossary-title" hidden>
+    <section id="view" class="panel" aria-labelledby="view-title" hidden>
+      <header>
+        <h2 id="view-title">Вигляд</h2>
+        <button id="view-close" type="button" aria-label="Закрити">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
+        </button>
+      </header>
+      <label><input id="shadows-switch" type="checkbox" role="switch" checked />Тіні</label>
+    </section>
+    <section id="glossary" class="panel" aria-labelledby="glossary-title" hidden>
       <header>
         <h2 id="glossary-title">Глосарій</h2>
         <button id="glossary-close" type="button" aria-label="Закрити">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" /></svg>
         </button>
       </header>
-      <dl id="glossary-terms"></dl>
+      <!-- In the tab order, so that the keyboard can scroll it. -->
+      <div id="glossary-terms" role="group" aria-labelledby="glossary-title" tabindex="0"></div>
     </section>
     <dialog id="rebuild-dialog" aria-label="Перебудувати місто" aria-describedby="rebuild-text">
       <p id="rebuild-text">

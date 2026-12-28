@@ -329,8 +329,8 @@ export function createScenery(city: City): Scenery // prototype: T, br, piers, b
   - [x] Moving the camera is smooth. If not: first trees down to 6000, then the canvas to 2048.
 - [x] **Step 2: Tune only `config.ts`.** Show before and after screenshots.
 - [x] **Step 3: Docs.** `README.md`: the three characters, the rebuild button, known limits (a new folder is one building until a rebuild), and **a first picture**: a screenshot of a made-up city from `tests/helpers/fakeCity.ts`, never of a real computer. `CLAUDE.md`: title `# Folderburg` and the rule `Places are stable: nothing in a saved design moves except on an explicit rebuild.` `CHANGELOG.md`: section `0.2.0`; mention that the first start builds a new city.
-- [ ] **Step 4: Set version `0.2.0`, commit** `chore: release 0.2.0`**, open a pull request into `main` and stop.**
-- [ ] **Step 5: After the user merges it and says yes,** tag `v0.2.0`, push the tag, wait for the workflow and show the link.
+- [x] **Step 4: Set version `0.2.0`, commit** `chore: release 0.2.0`**, open a pull request into `main` and stop.**
+- [x] **Step 5: After the user merges it and says yes,** tag `v0.2.0`, push the tag, wait for the workflow and show the link.
 
 ## Not in this stage
 
