@@ -17,6 +17,8 @@ import {
 import { hashOf } from './random'
 import { riverDistance, riverSide, shoreDistance } from './site'
 
+type BuildingPlot = Extract<Plot, { type: 'building' }>
+
 /** A building that needs a lot. */
 interface Resident {
   id: string
@@ -73,9 +75,17 @@ export function footprintFor(bytes: number, config: Config): number {
   return Math.min(config.maxFootprint, config.minFootprint + 0.7 * Math.log2(1 + bytes / MIB))
 }
 
-/** The sides of the lot that a special place needs. */
-export function footprintOf(special: SpecialId, config: Config): { width: number; depth: number } {
-  return config.specials[special]
+/** The sides of the lot that a special place needs; `bytes` is the size of its folder. */
+export function footprintOf(special: SpecialId, bytes: number, config: Config): { width: number; depth: number } {
+  const full = config.specials[special]
+  const step = config.specialSizes.find(({ under }) => bytes < under)
+  if (!step || config.alwaysFullSize.includes(special)) return full
+  return { width: full.width * step.scale, depth: full.depth * step.scale }
+}
+
+/** The same for a building of the city: a landmark stands for a whole district, so it is never smaller. */
+export function specialLotOf(special: SpecialId, { kind, info }: BuildingPlot, config: Config): { width: number; depth: number } {
+  return footprintOf(special, kind === 'landmark' ? Infinity : info.size, config)
 }
 
 /**
@@ -211,7 +221,7 @@ function newResidents(
     // The shape depends only on the id, so it is the same in every city.
     const ratio = 1 + ((hashOf(plot.id) % 100) / 100) * (config.lots.maxRatio - 1)
     const width = side * Math.sqrt(ratio)
-    const lot = plot.special ? footprintOf(plot.special, config) : { width, depth: width / ratio }
+    const lot = plot.special ? specialLotOf(plot.special, plot, config) : { width, depth: width / ratio }
     const isSpecial = plot.special !== null
     residents.push({ id: plot.id, bank, districtId, isSpecial, size, width: lot.width, depth: lot.depth, home })
   }

@@ -14,6 +14,7 @@ import {
   holdsPersonalFiles,
   isOwnProject,
   isPlaceByContent,
+  placeInName,
   specialByContent,
   specialFor,
   specialItself,
@@ -149,7 +150,7 @@ export function splitVolume(
           plots.push(districtOf(child, unfold(child, child.name, role)))
           continue
         }
-      } else if (canSplit(child, volume.root) && !(itself && NEVER_DIVIDED.includes(itself))) {
+      } else if (canSplit(child, volume.root) && !isUndivided(child)) {
         const hasProjects = projects > 0
         candidates.push({ node: child, role, hasProjects, siblings: plots, index: plots.length })
       }
@@ -176,6 +177,12 @@ export function splitVolume(
       })
     }
     return plots
+  }
+
+  /** Also one that is too small to be special: its contents tell nothing new either. */
+  function isUndivided(node: FolderNode): boolean {
+    const place = placeInName(node, around, config)
+    return place !== null && NEVER_DIVIDED.includes(place)
   }
 
   /** Shows what the district around it is. Its size is counted in the other buildings. */

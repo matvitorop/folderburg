@@ -155,6 +155,15 @@ const specials: Record<SpecialId, { width: number; depth: number }> = {
   factory: { width: 26, depth: 18 }
 }
 
+/** A smaller folder has a smaller place: its lot and its model are scaled as a whole. */
+const specialSizes: { under: number; scale: number }[] = [
+  { under: 100 * 1024 ** 2, scale: 0.6 },
+  { under: 2 * 1024 ** 3, scale: 0.8 }
+]
+
+/** A city has one of each, so they have their full size whatever is inside. */
+const alwaysFullSize: SpecialId[] = ['townHall', 'market', 'museum', 'fortress']
+
 /**
  * How high the highlight of a special place is, on a lot of full size: the main part of its model.
  * The model is always the same, so the size of the folder does not matter here.
@@ -269,6 +278,8 @@ export const config = {
   /** What makes a folder a special place. */
   special: {
     names: specialNames,
+    /** A smaller antivirus, browser, messenger, tool or cache is an ordinary house. */
+    minNamedBytes: 50 * 1024 ** 2,
     /** Whatever is inside one of these belongs to a program, as does everything inside a folder that starts with a dot. */
     programFolders: [
       'AppData',
@@ -295,6 +306,8 @@ export const config = {
     minMuseumFiles: 10
   },
   specials,
+  specialSizes,
+  alwaysFullSize,
   specialModels: {
     heights: specialHeights,
     cursorBoxes,

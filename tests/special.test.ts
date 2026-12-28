@@ -30,9 +30,13 @@ interface FolderOptions {
   hasLibrary?: boolean
 }
 
-/** A made-up folder with one ordinary file, unless told otherwise. */
+const MIB = 1024 ** 2
+/** Enough for every place by name. */
+const LARGE = 50 * MIB
+
+/** A made-up folder with one large ordinary file, unless told otherwise. */
 function folder(path: string, options: FolderOptions = {}, children: FolderNode[] = []): FolderNode {
-  const { size = 100, files = 1, kinds: ownKinds = {}, hasGit = false, hasLibrary = false } = options
+  const { size = LARGE, files = 1, kinds: ownKinds = {}, hasGit = false, hasLibrary = false } = options
   const kinds = { ...ownKinds }
   for (const child of children) addKinds(kinds, child.kinds)
   return {
@@ -163,6 +167,29 @@ test('temporary files are recycling', () => {
   }
 })
 
+test('a small program or a small cache is an ordinary house', () => {
+  const names = ['ESET', 'Mozilla', 'Discord', 'nodejs', 'temp']
+  for (const name of names) {
+    expect(placeOf(folder(`D:\\${name}`, { size: LARGE }), onData), name).not.toBeNull()
+    // Not a garden either, even with nothing but pictures inside.
+    const small = folder(`D:\\${name}`, { size: LARGE - 1, files: 100, kinds: { photo: 100 } })
+    expect(placeOf(small, onData), name).toBeNull()
+    expect(placeOf(folder('D:\\Vendor', { size: 0 }, [small]), onData), name).not.toBe('station')
+  }
+  expect(placeOf(folder('C:\\Scratch', { size: LARGE - 1 }))).toBeNull()
+
+  // The other places do not depend on the size.
+  const others: [string, SpecialId][] = [
+    ['C:\\Windows', 'townHall'],
+    [`${HOME}\\OneDrive\\Стіл`, 'market'],
+    ['D:\\Завантаження', 'port'],
+    ['D:\\Dropbox', 'airfield'],
+    ['D:\\Epic Games', 'funPark'],
+    ['D:\\Code\\shop\\node_modules', 'panelHouse']
+  ]
+  for (const [path, place] of others) expect(placeOf(folder(path, { size: 1 })), path).toBe(place)
+})
+
 test('a git project of the user is a workshop', () => {
   const project = folder('D:\\Code\\shop', { hasGit: true })
   expect(isOwnProject(project, onData, config)).toBe(true)
@@ -259,8 +286,8 @@ test('of two equal kinds the first in the list wins', () => {
 test('a folder is the place of its largest child', () => {
   const google = (chrome: number, rest: number): FolderNode =>
     folder('C:\\Program Files\\Google', { size: 0, files: 0 }, [
-      folder('C:\\Program Files\\Google\\Drive File Stream', { size: rest }),
-      folder('C:\\Program Files\\Google\\Chrome', { size: chrome })
+      folder('C:\\Program Files\\Google\\Drive File Stream', { size: rest * MIB }),
+      folder('C:\\Program Files\\Google\\Chrome', { size: chrome * MIB })
     ])
   expect(placeOf(google(60, 40))).toBe('station')
   expect(placeOf(google(59, 41))).toBeNull()
@@ -272,7 +299,7 @@ test('a folder is the place of its largest child', () => {
 test('a folder with many subfolders is not the place of its largest child', () => {
   const vendor = (others: number): FolderNode =>
     folder('D:\\Vendor', { size: 0 }, [
-      folder('D:\\Vendor\\Mozilla', { size: 900 }),
+      folder('D:\\Vendor\\Mozilla', { size: LARGE }),
       ...Array.from({ length: others }, (_, i) => folder(`D:\\Vendor\\part${i}`, { size: 1 }))
     ])
   expect(placeOf(vendor(4), onData)).toBe('station')

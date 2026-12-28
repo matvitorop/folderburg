@@ -184,7 +184,7 @@ test('a design of 0.2.0 stays', () => {
   for (const seed of [1, 2, 3]) {
     const scanned = threeDisks()
     const [, data] = scanned as [ScannedVolume, ScannedVolume, ScannedVolume]
-    addFolder(data.tree, 'Telegram Desktop').ownFileCount = 5
+    Object.assign(addFolder(data.tree, 'Telegram Desktop'), { ownSize: 1e8, ownFileCount: 5 })
     Object.assign(addFolder(addFolder(data.tree, 'Dropbox'), 'inside'), { ownSize: 1e11, ownFileCount: 1 })
     recount(data.tree)
     const first = buildCity(scanned, old, { seed })

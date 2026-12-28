@@ -10,6 +10,8 @@ export interface Surroundings {
 interface NameRule {
   place: SpecialId
   matches: (path: string[], around: Surroundings, config: Config) => boolean
+  /** A small folder with such a name is an ordinary one. */
+  onlyLarge?: true
   /** A folder is this place too when most of it is such a child. */
   passesToParent?: true
 }
@@ -30,14 +32,15 @@ const NAME_RULES: NameRule[] = [
   },
   named('funPark'),
   named('panelHouse'),
-  named('fortress'),
-  named('station'),
-  named('post'),
-  named('factory'),
+  { ...named('fortress'), onlyLarge: true },
+  { ...named('station'), onlyLarge: true },
+  { ...named('post'), onlyLarge: true },
+  { ...named('factory'), onlyLarge: true },
   {
     place: 'recycling',
     matches: (path, { known }, config) =>
       isSame(path, known.temp) || isNamed(path, config.special.names.recycling),
+    onlyLarge: true,
     passesToParent: true
   }
 ]
@@ -78,8 +81,9 @@ export function specialItself(
 ): SpecialId | null {
   // Also a folder that could not be read: nothing is known about it.
   if (node.fileCount === 0) return null
+  // The name already says what is inside, so a small cache of pictures is not a garden either.
+  if (ruleFor(node, around, config)) return specialByName(node, around, config)
   return (
-    specialByName(node, around, config) ??
     (isOwnProject(node, around, config) ? 'workshop' : null) ??
     (insidePersonal && holdsPersonalFiles(node, around, config)
       ? specialByContent(node.kinds, node.fileCount, config)
@@ -103,7 +107,17 @@ export function holdsPersonalFiles(node: FolderNode, { volume, known }: Surround
 }
 
 export function specialByName(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
+  const rule = ruleFor(node, around, config)
+  return rule && isLargeEnough(node, rule, config) ? rule.place : null
+}
+
+/** What the name says, even if the folder is too small to be that place. */
+export function placeInName(node: FolderNode, around: Surroundings, config: Config): SpecialId | null {
   return ruleFor(node, around, config)?.place ?? null
+}
+
+function isLargeEnough({ size }: FolderNode, { onlyLarge }: NameRule, config: Config): boolean {
+  return !onlyLarge || size >= config.special.minNamedBytes
 }
 
 export function specialByContent(kinds: KindCounts, fileCount: number, config: Config): SpecialId | null {
@@ -135,7 +149,7 @@ function specialByLargestChild(node: FolderNode, around: Surroundings, config: C
   }
   if (!largest || largest.size < node.size * config.special.minChildShare) return null
   const rule = ruleFor(largest, around, config)
-  return rule?.passesToParent ? rule.place : null
+  return rule?.passesToParent && isLargeEnough(largest, rule, config) ? rule.place : null
 }
 
 /** Somebody's home folder, or the folder with all of them. */

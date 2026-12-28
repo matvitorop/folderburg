@@ -142,6 +142,7 @@ test('gives the same city every time', () => {
   // About 2 s alone, but over 5 s next to the e2e tests.
 }, 30_000)
 
+const MIB = 1024 ** 2
 const YEAR = 365 * 86_400_000
 const NOW = Date.UTC(2026, 11, 28)
 const computer = { known: { cloud: [] }, nowMs: NOW }
@@ -173,13 +174,13 @@ const pathsOf = ({ buildings }: City, special: SpecialId): string[] =>
 
 test('one per city', () => {
   const scanned = driveWith([
-    { path: 'Tools\\ESET', size: 100 },
-    { path: 'Tools\\Norton', size: 5000 },
-    { path: 'Tools\\other', size: 90_000 },
-    { path: 'Mozilla' },
-    { path: 'Vivaldi' }
+    { path: 'Tools\\ESET', size: 100 * MIB },
+    { path: 'Tools\\Norton', size: 5000 * MIB },
+    { path: 'Tools\\other', size: 90_000 * MIB },
+    { path: 'Mozilla', size: 100 * MIB },
+    { path: 'Vivaldi', size: 100 * MIB }
   ])
-  const second = driveWith([{ path: 'AVG', size: 200 }, { path: 'x' }])
+  const second = driveWith([{ path: 'AVG', size: 200 * MIB }, { path: 'x' }])
   second.volume.id = 'BBBB2222'
   const { city } = buildCity([scanned, second], config, { seed: 1 }, computer)
 

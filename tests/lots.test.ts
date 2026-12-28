@@ -1,5 +1,5 @@
 import { beforeAll, expect, test, vi } from 'vitest'
-import { contains, cornersOf, polygonsOverlap, type TurnedRect } from '../src/core/geometry'
+import { areaOf, contains, cornersOf, polygonsOverlap, type TurnedRect } from '../src/core/geometry'
 import { createLand } from '../src/core/land'
 import { assignLots, footprintFor, footprintOf, frontOf, heightFor } from '../src/core/lots'
 import { riverSide } from '../src/core/site'
@@ -232,7 +232,52 @@ test('same land, same lots', () => {
 })
 
 const specialsOf = ({ parts }: TestCity) =>
-  parts.flatMap(({ plot }) => buildingsOf(plot)).flatMap(({ id, special }) => (special ? [{ id, special }] : []))
+  parts
+    .flatMap(({ plot }) => buildingsOf(plot))
+    .flatMap(({ id, special, info }) => (special ? [{ id, special, size: info.size }] : []))
+
+test('the lot of a special place follows the size of its folder', () => {
+  const { width, depth } = config.specials.garden
+  const scaleAt = (bytes: number): number => {
+    const lot = footprintOf('garden', bytes, config)
+    expect(lot.width / width).toBeCloseTo(lot.depth / depth)
+    return lot.width / width
+  }
+  expect(scaleAt(0)).toBeCloseTo(0.6)
+  expect(scaleAt(100 * MIB - 1)).toBeCloseTo(0.6)
+  expect(scaleAt(100 * MIB)).toBeCloseTo(0.8)
+  expect(scaleAt(2 * GIB - 1)).toBeCloseTo(0.8)
+  expect(scaleAt(2 * GIB)).toBe(1)
+  for (const special of ['townHall', 'market', 'museum', 'fortress'] as const) {
+    expect(footprintOf(special, 1, config), special).toEqual(config.specials[special])
+  }
+})
+
+test('a landmark is never smaller, whatever its folder', () => {
+  const { land, parts } = cities[4]!
+  const place = (id: string, kind: 'folder' | 'landmark'): Plot => ({
+    type: 'building',
+    id,
+    kind,
+    info: { name: id, path: '', size: 1, fileCount: 1, createdMs: 0, modifiedMs: 0, denied: false },
+    special: 'garden',
+    windows: 1,
+    projects: 0
+  })
+  const children = [place('NEW|small', 'folder'), place('NEW|landmark', 'landmark')]
+  const plot: Plot = { ...parts[0]!.plot, type: 'district', id: 'NEW|X:', children }
+  const lots = assignLots([{ bank: 'user', plot }], land, {}, config)
+  const { width } = config.specials.garden
+  expect(lots['NEW|landmark']!.width).toBe(width)
+  expect(lots['NEW|small']!.width).toBeCloseTo(width * 0.6)
+
+  // The land for them differs too.
+  const areaFor = (kind: 'folder' | 'landmark'): number => {
+    const own = createLand([{ bank: 'user', plot: { ...plot, children: [place('NEW|a', kind)] } }], 1, 'old', config)
+    return areaOf(own.blocks.find(({ id }) => id === 'NEW|a|block')!.outline)
+  }
+  expect(areaFor('landmark')).toBeGreaterThan(areaFor('folder') * 1.5)
+})
 
 test('special places are not lost and do not overlap', () => {
   for (const city of specialCities) {
@@ -245,9 +290,9 @@ test('special places are not lost and do not overlap', () => {
     const specials = specialsOf(city)
     expect(specials.length, name).toBeGreaterThan(0)
     const blocks = blocksById(land)
-    for (const { id, special } of specials) {
+    for (const { id, special, size } of specials) {
       const lot = lots[id]!
-      expect({ width: lot.width, depth: lot.depth }, `${name}: ${id}`).toEqual(footprintOf(special, config))
+      expect({ width: lot.width, depth: lot.depth }, `${name}: ${id}`).toEqual(footprintOf(special, size, config))
       const outline = blocks.get(lot.blockId)?.outline
       // Along the long sides too: streets bend, and these places are large.
       if (outline) expect(pointsAround(lot).every((p) => contains(outline, p)), `${name}: ${id}`).toBe(true)

@@ -13,7 +13,7 @@ import {
   type Point,
   type Polygon
 } from './geometry'
-import { footprintFor, footprintOf } from './lots'
+import { footprintFor, specialLotOf } from './lots'
 import { createRandom, type Random } from './random'
 import { createSite, riverDistance, riverSide, shoreDistance } from './site'
 
@@ -162,7 +162,7 @@ function cellsFor(
   for (const plot of plots) {
     if (plot.type === 'building') {
       if (plot.special === null) continue
-      const { width, depth } = footprintOf(plot.special, config)
+      const { width, depth } = specialLotOf(plot.special, plot, config)
       const demand = (Math.max(width, depth) + land.specialMargin) ** 2 * land.specialSpareLand
       cells.push({ type: 'block', id: `${plot.id}|block`, demand, buildings: [plot] })
       continue

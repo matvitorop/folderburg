@@ -19,6 +19,8 @@ interface FolderOptions {
   children?: MakeFolder[]
 }
 
+const MIB = 1024 ** 2
+
 const sum = (numbers: number[]): number => numbers.reduce((total, n) => total + n, 0)
 
 function makeNode(name: string, path: string, options: FolderOptions): FolderNode {
@@ -342,6 +344,16 @@ test('some special places are never divided', () => {
   for (const name of others) expect(typeAt(divided, `C:\\${name}`), name).toBe('district')
 })
 
+test('a cache that is too small to be special is still one house', () => {
+  const pictures = album('icons', 5)
+  const children = ['cache', 'Mozilla'].map((name) => folder(name, { ownSize: 5, children: [pictures] }))
+  const city = splitVolume(disk({ children }), 3000, config)
+  for (const name of ['cache', 'Mozilla']) {
+    expect(typeAt(city, `C:\\${name}`), name).toBe('building')
+    expect(byPath(city, `C:\\${name}`).special, name).toBeNull()
+  }
+})
+
 test('a home folder with a heavy tool folder is divided', () => {
   const files = (kind: 'photo' | 'document', size: number): FolderOptions => ({
     ownSize: size,
@@ -350,9 +362,9 @@ test('a home folder with a heavy tool folder is divided', () => {
   })
   const home = folder('me', {
     children: [
-      folder('.gradle', { ownSize: 800, ownFileCount: 500 }),
-      folder('Pictures', files('photo', 120)),
-      folder('Documents', files('document', 80))
+      folder('.gradle', { ownSize: 800 * MIB, ownFileCount: 500 }),
+      folder('Pictures', files('photo', 120 * MIB)),
+      folder('Documents', files('document', 80 * MIB))
     ]
   })
   const users = disk({ children: [folder('Users', { children: [home] })] })
@@ -367,7 +379,7 @@ test('a home folder with a heavy tool folder is divided', () => {
 })
 
 test('a folder that is special because of its largest child is an ordinary district when divided', () => {
-  const google = folder('Google', { children: [folder('Chrome', { ownSize: 90 }), folder('Update', { ownSize: 10 })] })
+  const google = folder('Google', { children: [folder('Chrome', { ownSize: 90 * MIB }), folder('Update', { ownSize: 10 * MIB })] })
   const scanned = disk({ children: [google] })
 
   expect(byPath(splitVolume(scanned, 0, config), 'C:\\Google').special).toBe('station')

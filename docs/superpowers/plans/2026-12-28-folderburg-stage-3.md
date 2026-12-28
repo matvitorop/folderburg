@@ -111,6 +111,8 @@ export function specialFor(node: FolderNode, around: Surroundings, config: Confi
 | 12 | `garden`, `cinema`, `concertHall`, `library`, `warehouse` | at least 30 files of the kind (video: 5, archive: 10) and at least half of all files; photo, video, music, document, archive in this order |
 | 13 | the place of its largest child | only for rules 4–10, if this child has at least 60% of the size (`Google` with `Chrome` inside) and the folder has at most 5 subfolders; never for `Users` in the root of the system drive and for home folders |
 
+Rules 6–10 need a folder of at least 50 MB. A smaller one is an ordinary house, whatever is inside, and is never divided.
+
 Rule 12 is only for personal files. It does not apply when the folder or any folder above it:
 - is `Windows`, `Program Files`, `Program Files (x86)`, `ProgramData`, `AppData`, `node_modules`, or starts with a dot;
 - is `Steam`, `steamapps` or another game folder of rule 4;
@@ -141,7 +143,7 @@ One per city, the largest by size: `townHall`, `market`, `museum`, `fortress`. T
 // Plot of type 'building' and Building get: special: SpecialId | null; windows: number (its files); projects: number (own projects inside)
 // Building gets: front: number   the direction in which its front looks, like TurnedRect.turn:
 //   a special place always on a long side of its lot (the side `width`), an ordinary house on any of the four
-export const footprintOf: (special: SpecialId, config: Config) => { width: number; depth: number }
+export const footprintOf: (special: SpecialId, bytes: number, config: Config) => { width: number; depth: number }
 // CitySnapshot.version: 4. CityDesign.version stays 1.
 ```
 
@@ -166,7 +168,9 @@ Split
 - A building with own projects inside that is not a workshop itself keeps their number in `projects`.
 
 Lots
-- A special place asks for its footprint from the table instead of the one by size.
+- A special place asks for its footprint from the table instead of the one by size. A folder under 100 MB gets
+  0.6 of its sides, one under 2 GB gets 0.8. The town hall, the market, the museum, the fortress and landmarks
+  always get the full ones.
 - In a new design it gets a block of its own with the demand (longest side + 4)² × 1.5.
   Checked on 120 random cities with 3750 special places: 96% stand on their own block, the rest
   in the same district, in its park or in a suburb; nothing lost, no overlap, none in the water.
