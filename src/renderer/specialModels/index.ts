@@ -4,8 +4,14 @@ import { cinema } from './cinema'
 import { concertHall } from './concertHall'
 import { funPark } from './funPark'
 import { garden } from './garden'
+import { library } from './library'
 import { market } from './market'
+import { panelHouse } from './panelHouse'
+import { port } from './port'
+import { post } from './post'
+import { station } from './station'
 import { townHall } from './townHall'
+import { workshop } from './workshop'
 
 /** Every model fits the footprint from `config.specials`. A place is a house until its model is ready. */
 export const specialModels: Record<SpecialId, Model> = {
@@ -14,13 +20,13 @@ export const specialModels: Record<SpecialId, Model> = {
   garden,
   cinema,
   concertHall,
-  library: house,
-  workshop: house,
-  panelHouse: house,
-  port: house,
+  library,
+  workshop,
+  panelHouse,
+  port,
   market,
-  post: house,
-  station: house,
+  post,
+  station,
   warehouse: house,
   recycling: house,
   airfield: house,
